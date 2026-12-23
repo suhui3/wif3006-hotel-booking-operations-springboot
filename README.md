@@ -1,8 +1,10 @@
-# HotelBookingApp
+# Hotel Booking & Operations System
 
-`HotelBookingApp` is a minimalistic web application designed to simplify the hotel reservation process for both customers and hotel managers. It is crafted with Java and Spring Boot in backend, and Thymeleaf in frontend. The system adheres to the Model-View-Controller (MVC) architectural pattern.
+A group project for WIF3006 Component Based Software Engineering. It extends [HotelBookingApp](https://github.com/kayaalpkoker/spring-mvc-hotel-booking), a Java and Spring Boot hotel booking web app with a Thymeleaf frontend that follows the Model-View-Controller (MVC) pattern.
 
-## Features
+The project is built twice: first in Spring Boot, then as OSGi bundles.
+
+## Existing Features (Base Application)
 
 - **User Registration & Management**: Users can register, login, and manage their profiles. Various data validations (e.g. strong password requirement) have been implemented.
 - **Hotel Management**: Hotel managers can add/edit hotels, specifying details (e.g. name, address, room counts, prices) in a single interface.
@@ -14,6 +16,50 @@
 - **Booking Management**: Customers and hotel managers can view their bookings through the dashboard.
 - **Admin Panel**: Allows administrators to manage users, hotels, rooms, and bookings.
 - **Responsive Design**: The app is optimized for various devices including desktops, tablets, and smartphones.
+
+## Proposed Modifications
+
+These are **planned** and not all built yet. **Modified** changes an existing feature; **New** adds one.
+
+### Module 1: Guest Accounts & Loyalty
+
+- **Modified:** deactivate or reactivate an account instead of permanently deleting it.
+- **New:** reset a forgotten password (simulated email).
+- **New:** earn loyalty points for each completed stay.
+- **New:** redeem points for a discount at payment.
+- **New:** automatic loyalty tier upgrade (Silver, Gold) based on points.
+
+### Module 2: Room Inventory & Dynamic Pricing
+
+- **Modified:** numbered rooms, with availability calculated per night as total rooms minus out-of-order rooms minus booked rooms.
+- **Modified:** dynamic pricing (peak-season rate, weekend surcharge, long-stay discount for 7 or more nights) with a per-night price breakdown.
+- **New:** block a room as out of order for a date range, rejecting blocks that clash with existing bookings.
+- **New:** suggest a higher room type, with the price difference, when the requested type is sold out.
+- **New:** monthly occupancy report with occupancy rate, average daily rate (ADR) and revenue per available room (RevPAR).
+
+### Module 3: Reservation & Billing
+
+- **Modified:** booking status (Confirmed, Checked-in, Checked-out, Cancelled, No-show).
+- **Modified:** simulated FPX and e-wallet payment alongside card payment.
+- **New:** cancel a booking with a refund rule.
+- **New:** itemised bill and receipt.
+- **New:** mark bookings as no-show when the guest does not check in.
+
+### Module 4: Front Desk & Housekeeping
+
+- **Modified:** a front-desk view of today's arrivals and departures, for a new Hotel Staff role.
+- **New:** check in a guest and assign a room number.
+- **New:** check out a guest, settle the bill and mark the room Dirty.
+- **New:** room status board (Clean, Dirty, Occupied, Out of Order).
+- **New:** mark rooms as cleaned.
+
+### Module 5: Guest Experience & Reviews
+
+- **Modified:** sort and filter search results by price and rating.
+- **Modified:** show reviews and the average rating on the hotel details page.
+- **New:** post-stay review, one per stay, within 30 days of check-out.
+- **New:** guest service requests (towels, repairs) with status tracking.
+- **New:** "Recommended" ranking using a rating weighted by the number of reviews.
 
 ## Technology Stack
 
@@ -36,37 +82,65 @@
   - Lombok (boilerplate code reduction)
   - Thymeleaf extras and layout dialect (enhanced UI functionality)
 
-## Prerequisites
+## Getting Started
 
-- Java JDK 17
-- Maven
-- MySQL
+We use MySQL. Each team member runs their own local database with the same settings, not a shared one.
 
-## Installation & Running
+### Prerequisites
 
-1. Clone the repository:
-   ```sh
-   git clone https://github.com/kayaalpkoker/HotelBookingApp.git
-   ```
-   
-2. Navigate to the project directory::
-   ```sh
-   cd HotelBookingApp
-   ```
-   
-3. Install the dependencies::
-   ```sh
-   mvn install
-   ```
-   
-4. Update application.properties with your MySQL database configurations.
-   
-6. Run the application:
-   ```sh
-   mvn spring-boot:run
-   ```
-   
-7. Access the application via your browser at http://localhost:8080/.
+- JDK 17
+- Docker Desktop (running)
+
+Maven does not need to be installed, because the project includes the Maven wrapper.
+
+### 1. Clone the repository
+
+```sh
+git clone https://github.com/suhui3/wif3006-hotel-booking-operations-springboot.git
+cd wif3006-hotel-booking-operations-springboot
+```
+
+### 2. Create the database (first time only)
+
+```sh
+docker run --name hotel-mysql -e MYSQL_ROOT_PASSWORD=root1234 -p 3306:3306 -d mysql:8.4
+```
+
+Wait about 30 seconds for MySQL to initialise. Next time, run `docker start hotel-mysql` instead.
+
+### 3. Run the application
+
+macOS:
+
+```sh
+export JAVA_HOME=$(/usr/libexec/java_home -v 17)
+./mvnw spring-boot:run
+```
+
+Windows (PowerShell, with `JAVA_HOME` pointing to JDK 17):
+
+```sh
+.\mvnw.cmd spring-boot:run
+```
+
+### 4. Open the application
+
+Go to http://localhost:8081 and log in with one of these test accounts (password `1`):
+
+| Role | Email |
+|---|---|
+| Admin | `admin@hotel.com` |
+| Customer | `customer1@hotel.com` |
+| Hotel manager (Istanbul hotels) | `manager1@hotel.com` |
+| Hotel manager (Berlin hotels) | `manager2@hotel.com` |
+
+## Team Rules
+
+- After pulling changes to models, enums or seed data, reset your database. **This deletes your local data:** run `docker rm -f hotel-mysql`, then create it again (step 2).
+- Put any data needed for testing or the demo in `TestDataInitializer`, not only in your own database.
+- Don't commit personal settings in `application.properties`. If your password or port differs, use the `SPRING_DATASOURCE_PASSWORD` or `SPRING_DATASOURCE_URL` environment variables.
+- Follow the "Proposed Design Spring Boot" tab in the team's project document.
+- Pull `main` every day or two and keep pull requests small.
 
 ## Screenshots
 
