@@ -14,6 +14,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -184,6 +185,7 @@ public class HotelServiceImpl implements HotelService {
     public HotelDTO mapHotelToHotelDto(Hotel hotel) {
         List<RoomDTO> roomDTOs = hotel.getRooms().stream()
                 .map(roomService::mapRoomToRoomDto)  // convert each Room to RoomDTO
+                .sorted(Comparator.comparing(RoomDTO::getRoomType))  // same order on every page
                 .collect(Collectors.toList());  // collect results to a list
 
         AddressDTO addressDTO = addressService.mapAddressToAddressDto(hotel.getAddress());

@@ -43,22 +43,16 @@
                         </tr>
                         </thead>
                         <tbody>
-                        <tr th:each="room, iterStat : ${hotel.roomDTOs}">
+                        <tr th:each="room, iterStat : ${hotel.roomTypes}">
                             <td th:text="${room.roomType.name()}">Room Type</td>
                             <td>
-                                <span th:if="${room.roomType.name() == 'SINGLE'}"><i class="bi-person-fill"></i></span>
-                                <span th:if="${room.roomType.name() == 'DOUBLE'}"><i class="bi-person-fill"></i><i
-                                        class="bi-person-fill"></i></span>
+                                <i class="bi-person-fill" th:each="guest : ${#numbers.sequence(1, room.capacity)}"></i>
                             </td>
                             <td th:utext="'$ ' + ${#numbers.formatDecimal(room.pricePerNight * durationDays, 0, 'COMMA', 2, 'POINT')}">Price</td>
                             <td>
                                 <select class="form-select room-select"
                                         th:data-duration-price="${room.pricePerNight * durationDays}">
-                                    <option th:if="${room.roomType.name() == 'SINGLE'}"
-                                            th:each="num : ${#numbers.sequence(0, hotel.maxAvailableSingleRooms)}"
-                                            th:value="${num}" th:text="${num}"></option>
-                                    <option th:if="${room.roomType.name() == 'DOUBLE'}"
-                                            th:each="num : ${#numbers.sequence(0, hotel.maxAvailableDoubleRooms)}"
+                                    <option th:each="num : ${#numbers.sequence(0, room.availableRooms)}"
                                             th:value="${num}" th:text="${num}"></option>
                                 </select>
                                 <input type="hidden" th:name="${'roomSelections[' + iterStat.index + '].roomType'}"
@@ -67,7 +61,7 @@
                                        value="0" id="roomCountInput"/>
                             </td>
                             <!-- Display the button only on the first row, but make it span all rows -->
-                            <td th:if="${iterStat.index == 0}" th:attr="rowspan=${#lists.size(hotel.roomDTOs)}">
+                            <td th:if="${iterStat.index == 0}" th:attr="rowspan=${#lists.size(hotel.roomTypes)}">
                                 <div class="mb-2">
                                     <h4><strong>Total:</strong></h4>
                                     <div id="totalPrice">$0.00</div>

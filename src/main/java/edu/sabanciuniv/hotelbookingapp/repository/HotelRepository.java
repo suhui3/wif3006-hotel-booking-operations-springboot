@@ -28,6 +28,7 @@ public interface HotelRepository extends JpaRepository<Hotel, Long> {
             "LEFT JOIN Availability a ON a.room.id = r.id " +
             "AND a.date >= :checkinDate AND a.date < :checkoutDate " +
             "WHERE h.address.city = :city " +
+            "AND r.roomCount > 0 " +
             "AND (a IS NULL OR a.availableRooms > 0) " +
             "GROUP BY h.id, r.id " +
             "HAVING COUNT(DISTINCT a.date) + SUM(CASE WHEN a IS NULL THEN 1 ELSE 0 END) = :numberOfDays")

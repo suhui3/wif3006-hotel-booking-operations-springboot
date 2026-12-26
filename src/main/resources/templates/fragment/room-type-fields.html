@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- Count and price inputs for every room type. Use inside a form whose th:object has a roomDTOs list. -->
+<th:block th:fragment="fields">
+    <div class="form-group mb-3" th:each="room, stat : *{roomDTOs}"
+         th:with="path=${'roomDTOs[' + stat.index + ']'}, typeName=${room.roomType.displayName}">
+        <input type="hidden" th:field="*{__${path}__.id}">
+        <input type="hidden" th:field="*{__${path}__.roomType}">
+
+        <label class="form-label" th:for="${'roomCount' + stat.index}"
+               th:text="${typeName + ' Room Count:'}">Room Count:</label>
+        <input class="form-control" th:id="${'roomCount' + stat.index}" type="number" min="0"
+               th:field="*{__${path}__.roomCount}">
+        <p class="text-danger" th:if="${#fields.hasErrors('__${path}__.roomCount')}"
+           th:errors="*{__${path}__.roomCount}"></p>
+
+        <label class="form-label" th:for="${'roomPrice' + stat.index}"
+               th:text="${typeName + ' Room Price ($):'}">Room Price ($):</label>
+        <input class="form-control" th:id="${'roomPrice' + stat.index}" type="number" min="0" step="0.01"
+               th:field="*{__${path}__.pricePerNight}">
+        <p class="text-danger" th:if="${#fields.hasErrors('__${path}__.pricePerNight')}"
+           th:errors="*{__${path}__.pricePerNight}"></p>
+        <p class="text-danger" th:if="${#fields.hasErrors('__${path}__.priceSetForRooms')}"
+           th:errors="*{__${path}__.priceSetForRooms}"></p>
+    </div>
+</th:block>
+</body>
+</html>
