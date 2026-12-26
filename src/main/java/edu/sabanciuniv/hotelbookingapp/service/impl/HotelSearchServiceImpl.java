@@ -4,7 +4,9 @@ import edu.sabanciuniv.hotelbookingapp.model.Hotel;
 import edu.sabanciuniv.hotelbookingapp.model.Room;
 import edu.sabanciuniv.hotelbookingapp.model.dto.AddressDTO;
 import edu.sabanciuniv.hotelbookingapp.model.dto.HotelAvailabilityDTO;
+import edu.sabanciuniv.hotelbookingapp.model.dto.RoomSelectionDTO;
 import edu.sabanciuniv.hotelbookingapp.model.dto.RoomTypeAvailabilityDTO;
+import edu.sabanciuniv.hotelbookingapp.model.dto.StayQuoteDTO;
 import edu.sabanciuniv.hotelbookingapp.repository.HotelRepository;
 import edu.sabanciuniv.hotelbookingapp.service.*;
 import jakarta.persistence.EntityNotFoundException;
@@ -26,6 +28,7 @@ public class HotelSearchServiceImpl implements HotelSearchService {
     private final HotelRepository hotelRepository;
     private final AddressService addressService;
     private final AvailabilityService availabilityService;
+    private final PricingService pricingService;
 
     @Override
     public List<HotelAvailabilityDTO> findAvailableHotelsByCityAndDate(String city, LocalDate checkinDate, LocalDate checkoutDate) {
@@ -61,16 +64,11 @@ public class HotelSearchServiceImpl implements HotelSearchService {
 
     @Override
     public HotelAvailabilityDTO mapHotelToHotelAvailabilityDto(Hotel hotel, LocalDate checkinDate, LocalDate checkoutDate) {
-        // Room types with 0 rooms are not offered by the hotel, so customers do not see them
+        // Room types without rooms or without a price are not offered by the hotel, so customers do not see them
         List<RoomTypeAvailabilityDTO> roomTypes = hotel.getRooms().stream()
-                .filter(room -> room.getRoomCount() > 0)
+                .filter(room -> room.getRoomCount() > 0 && room.getPricePerNight() > 0)
                 .sorted(Comparator.comparing(Room::getRoomType))
-                .map(room -> RoomTypeAvailabilityDTO.builder()
-                        .roomType(room.getRoomType())
-                        .capacity(room.getRoomType().getCapacity())
-                        .availableRooms(availabilityService.availableForStay(hotel.getId(), room.getRoomType(), checkinDate, checkoutDate))
-                        .pricePerNight(room.getPricePerNight())
-                        .build())
+                .map(room -> mapRoomToRoomTypeAvailabilityDto(hotel.getId(), room, checkinDate, checkoutDate))
                 .collect(Collectors.toList());
 
         AddressDTO addressDTO = addressService.mapAddressToAddressDto(hotel.getAddress());
@@ -80,6 +78,20 @@ public class HotelSearchServiceImpl implements HotelSearchService {
                 .name(hotel.getName())
                 .addressDTO(addressDTO)
                 .roomTypes(roomTypes)
+                .build();
+    }
+
+    private RoomTypeAvailabilityDTO mapRoomToRoomTypeAvailabilityDto(Long hotelId, Room room, LocalDate checkinDate, LocalDate checkoutDate) {
+        StayQuoteDTO quote = pricingService.quote(hotelId, checkinDate, checkoutDate,
+                List.of(new RoomSelectionDTO(room.getRoomType(), 1)));
+
+        return RoomTypeAvailabilityDTO.builder()
+                .roomType(room.getRoomType())
+                .capacity(room.getRoomType().getCapacity())
+                .availableRooms(availabilityService.availableForStay(hotelId, room.getRoomType(), checkinDate, checkoutDate))
+                .pricePerNight(room.getPricePerNight())
+                .stayPrice(quote.getTotal())
+                .nightPrices(quote.getLines())
                 .build();
     }
 

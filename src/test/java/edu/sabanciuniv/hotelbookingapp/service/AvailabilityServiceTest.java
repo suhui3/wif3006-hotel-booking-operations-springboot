@@ -161,10 +161,11 @@ class AvailabilityServiceTest {
         return availabilityService.availableForStay(hotel.getId(), RoomType.DELUXE, from, to);
     }
 
+    // The total is the price of 10 deluxe rooms for 2 nights. The rooms are checked before the price.
     private void confirm(RoomSelectionDTO... selections) {
         bookingService.confirmBooking(BookingInitiationDTO.builder()
                 .hotelId(hotel.getId()).checkinDate(checkin).checkoutDate(checkin.plusDays(2))
-                .roomSelections(List.of(selections)).totalPrice(BigDecimal.TEN).build(), customer.getUser().getId());
+                .roomSelections(List.of(selections)).totalPrice(BigDecimal.valueOf(6800)).build(), customer.getUser().getId());
     }
 
     private Booking book(LocalDate from, LocalDate to, int deluxeRooms) {

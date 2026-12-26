@@ -16,6 +16,7 @@
             </div>
         </div>
         <hr>
+        <div th:if="${errorMessage}" class="alert alert-danger" th:text="${errorMessage}"></div>
         <!-- Booking Details -->
         <div class="row">
             <div class="col-md-4">
@@ -57,8 +58,12 @@
                 <!-- Price Details -->
                 <div class="card mb-2">
                     <div class="card-body">
+                        <h5><strong>Price per night:</strong></h5>
+                        <div class="table-responsive mb-3">
+                            <table th:replace="~{fragment/night-prices :: table(${bookingInitiationDTO.nightPrices}, true)}"></table>
+                        </div>
                         <h4><strong>Total Price:</strong></h4>
-                        <h4 th:utext="'$ ' + ${#numbers.formatDecimal(bookingInitiationDTO.totalPrice, 0, 'COMMA', 2, 'POINT')}">$0.00</h4>
+                        <h4 th:utext="'$ ' + ${#numbers.formatDecimal(bookingInitiationDTO.totalPrice, 1, 'COMMA', 2, 'POINT')}">$0.00</h4>
                     </div>
                 </div>
                 <!-- Payment Form -->

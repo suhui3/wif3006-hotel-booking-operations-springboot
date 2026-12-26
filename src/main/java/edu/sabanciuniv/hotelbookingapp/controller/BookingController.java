@@ -1,9 +1,11 @@
 package edu.sabanciuniv.hotelbookingapp.controller;
 
+import edu.sabanciuniv.hotelbookingapp.exception.PriceChangedException;
 import edu.sabanciuniv.hotelbookingapp.exception.RoomsUnavailableException;
 import edu.sabanciuniv.hotelbookingapp.model.dto.*;
 import edu.sabanciuniv.hotelbookingapp.service.BookingService;
 import edu.sabanciuniv.hotelbookingapp.service.HotelService;
+import edu.sabanciuniv.hotelbookingapp.service.PricingService;
 import edu.sabanciuniv.hotelbookingapp.service.UserService;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
@@ -14,14 +16,18 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
+import org.springframework.web.bind.WebDataBinder;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.InitBinder;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
+import java.util.Locale;
 
 @Controller
 @RequestMapping("/booking")
@@ -32,9 +38,34 @@ public class BookingController {
     private final HotelService hotelService;
     private final UserService userService;
     private final BookingService bookingService;
+    private final PricingService pricingService;
+
+    @InitBinder("bookingInitiationDTO")
+    void initBinder(WebDataBinder binder) {
+        // The price and the number of nights are calculated on the server, so a value sent by the browser is ignored
+        binder.setAllowedFields("hotelId", "checkinDate", "checkoutDate", "roomSelections*");
+    }
 
     @PostMapping("/initiate")
-    public String initiateBooking(@ModelAttribute BookingInitiationDTO bookingInitiationDTO, HttpSession session) {
+    public String initiateBooking(@ModelAttribute BookingInitiationDTO bookingInitiationDTO, HttpSession session, RedirectAttributes redirectAttributes) {
+        if (bookingInitiationDTO.getCheckinDate() == null || bookingInitiationDTO.getCheckoutDate() == null) {
+            redirectAttributes.addFlashAttribute("errorMessage", "Please choose your dates first.");
+            return "redirect:/search";
+        }
+
+        try {
+            StayQuoteDTO quote = pricingService.quote(bookingInitiationDTO.getHotelId(), bookingInitiationDTO.getCheckinDate(),
+                    bookingInitiationDTO.getCheckoutDate(), bookingInitiationDTO.getRoomSelections());
+            if (quote.getLines().isEmpty()) {
+                throw new IllegalArgumentException("Select at least one room");
+            }
+            bookingInitiationDTO.setDurationDays(ChronoUnit.DAYS.between(quote.getCheckinDate(), quote.getCheckoutDate()));
+            setPrice(bookingInitiationDTO, quote);
+        } catch (IllegalArgumentException e) {
+            log.warn("Rejected a room selection: {}", e.getMessage());
+            return redirectToHotelDetails(bookingInitiationDTO, e.getMessage(), redirectAttributes);
+        }
+
         session.setAttribute("bookingInitiationDTO", bookingInitiationDTO);
         log.debug("BookingInitiationDTO set in session: {}", bookingInitiationDTO);
         return "redirect:/booking/payment";
@@ -85,10 +116,15 @@ public class BookingController {
             return "redirect:/booking/confirmation";
         } catch (RoomsUnavailableException e) {
             // Someone else booked the rooms in the meantime
-            redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
-            redirectAttributes.addAttribute("checkinDate", bookingInitiationDTO.getCheckinDate().toString());
-            redirectAttributes.addAttribute("checkoutDate", bookingInitiationDTO.getCheckoutDate().toString());
-            return "redirect:/hotel-details/" + bookingInitiationDTO.getHotelId();
+            return redirectToHotelDetails(bookingInitiationDTO, e.getMessage(), redirectAttributes);
+        } catch (PriceChangedException e) {
+            // Show the new price, so that the customer can confirm again
+            redirectAttributes.addFlashAttribute("errorMessage", "The price has changed from "
+                    + formatPrice(bookingInitiationDTO.getTotalPrice()) + " to " + formatPrice(e.getNewQuote().getTotal())
+                    + ". You have not been charged. Please check the new price and confirm again.");
+            setPrice(bookingInitiationDTO, e.getNewQuote());
+            session.setAttribute("bookingInitiationDTO", bookingInitiationDTO);
+            return "redirect:/booking/payment";
         } catch (Exception e) {
             log.error("An error occurred while completing the booking", e);
             redirectAttributes.addFlashAttribute("errorMessage", "An unexpected error occurred. Please try again later.");
@@ -114,6 +150,22 @@ public class BookingController {
         model.addAttribute("bookingDTO", bookingDTO);
 
         return "booking/confirmation";
+    }
+
+    private void setPrice(BookingInitiationDTO bookingInitiationDTO, StayQuoteDTO quote) {
+        bookingInitiationDTO.setTotalPrice(quote.getTotal());
+        bookingInitiationDTO.setNightPrices(quote.getLines());
+    }
+
+    private String redirectToHotelDetails(BookingInitiationDTO bookingInitiationDTO, String errorMessage, RedirectAttributes redirectAttributes) {
+        redirectAttributes.addFlashAttribute("errorMessage", errorMessage);
+        redirectAttributes.addAttribute("checkinDate", bookingInitiationDTO.getCheckinDate().toString());
+        redirectAttributes.addAttribute("checkoutDate", bookingInitiationDTO.getCheckoutDate().toString());
+        return "redirect:/hotel-details/" + bookingInitiationDTO.getHotelId();
+    }
+
+    private String formatPrice(BigDecimal price) {
+        return String.format(Locale.US, "$ %,.2f", price);
     }
 
     private Long getLoggedInUserId() {

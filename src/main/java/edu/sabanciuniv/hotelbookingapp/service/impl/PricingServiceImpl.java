@@ -1,12 +1,16 @@
 package edu.sabanciuniv.hotelbookingapp.service.impl;
 
 import edu.sabanciuniv.hotelbookingapp.domain.PricingCalculator;
+import edu.sabanciuniv.hotelbookingapp.model.Booking;
+import edu.sabanciuniv.hotelbookingapp.model.BookingNightPrice;
 import edu.sabanciuniv.hotelbookingapp.model.Room;
 import edu.sabanciuniv.hotelbookingapp.model.dto.NightPriceDTO;
 import edu.sabanciuniv.hotelbookingapp.model.dto.PricingSettingsDTO;
 import edu.sabanciuniv.hotelbookingapp.model.dto.RoomSelectionDTO;
 import edu.sabanciuniv.hotelbookingapp.model.dto.StayQuoteDTO;
 import edu.sabanciuniv.hotelbookingapp.model.enums.RoomType;
+import edu.sabanciuniv.hotelbookingapp.repository.BookingNightPriceRepository;
+import edu.sabanciuniv.hotelbookingapp.repository.BookingRepository;
 import edu.sabanciuniv.hotelbookingapp.repository.RoomRepository;
 import edu.sabanciuniv.hotelbookingapp.service.PricingService;
 import edu.sabanciuniv.hotelbookingapp.service.PricingSettingsService;
@@ -26,6 +30,8 @@ import java.util.TreeMap;
 public class PricingServiceImpl implements PricingService {
 
     private final RoomRepository roomRepository;
+    private final BookingRepository bookingRepository;
+    private final BookingNightPriceRepository bookingNightPriceRepository;
     private final PricingSettingsService pricingSettingsService;
     private final PricingCalculator pricingCalculator;
 
@@ -39,6 +45,9 @@ public class PricingServiceImpl implements PricingService {
         // Add up the selections first, in case the same room type was sent twice
         Map<RoomType, Integer> quantities = new TreeMap<>();
         for (RoomSelectionDTO selection : roomSelections) {
+            if (selection.getRoomType() == null) {
+                throw new IllegalArgumentException("Room type is missing");
+            }
             if (selection.getCount() < 0) {
                 throw new IllegalArgumentException("The number of rooms cannot be negative");
             }
@@ -54,6 +63,33 @@ public class PricingServiceImpl implements PricingService {
 
         BigDecimal total = lines.stream().map(NightPriceDTO::getAmount).reduce(BigDecimal.ZERO.setScale(2), BigDecimal::add);
         return new StayQuoteDTO(hotelId, checkinDate, checkoutDate, lines, total);
+    }
+
+    @Override
+    @Transactional(Transactional.TxType.MANDATORY)
+    public void saveNightPrices(Long bookingId, StayQuoteDTO quote) {
+        Booking booking = bookingRepository.getReferenceById(bookingId);
+        bookingNightPriceRepository.saveAll(quote.getLines().stream()
+                .map(line -> BookingNightPrice.builder()
+                        .booking(booking)
+                        .night(line.getNight())
+                        .roomType(line.getRoomType())
+                        .quantity(line.getQuantity())
+                        .baseRate(line.getBaseRate())
+                        .adjustment(line.getAdjustment())
+                        .amount(line.getAmount())
+                        .build())
+                .toList());
+    }
+
+    @Override
+    @Transactional
+    public List<NightPriceDTO> findNightPrices(Long bookingId) {
+        // Saved in the order of the quote, so the IDs give the same order
+        return bookingNightPriceRepository.findByBooking_IdOrderById(bookingId).stream()
+                .map(price -> new NightPriceDTO(price.getNight(), price.getRoomType(), price.getQuantity(),
+                        price.getBaseRate(), price.getAdjustment(), price.getAmount()))
+                .toList();
     }
 
     private BigDecimal findBasePrice(Long hotelId, RoomType roomType) {
