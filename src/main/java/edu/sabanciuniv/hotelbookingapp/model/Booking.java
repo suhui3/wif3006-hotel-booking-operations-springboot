@@ -1,7 +1,9 @@
 package edu.sabanciuniv.hotelbookingapp.model;
 
+import edu.sabanciuniv.hotelbookingapp.model.enums.BookingStatus;
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.CreationTimestamp;
 
 import java.time.LocalDate;
@@ -43,6 +45,13 @@ public class Booking {
     @Column(nullable = false)
     private LocalDate checkoutDate;
 
+    // The column default keeps bookings made before this column existed as CONFIRMED
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    @ColumnDefault("'CONFIRMED'")
+    @Builder.Default
+    private BookingStatus status = BookingStatus.CONFIRMED;
+
     @OneToMany(mappedBy = "booking", cascade = CascadeType.ALL, orphanRemoval = true)
     @Builder.Default
     private List<BookedRoom> bookedRooms = new ArrayList<>();
@@ -65,6 +74,7 @@ public class Booking {
                 ", hotel=" + hotel +
                 ", checkinDate=" + checkinDate +
                 ", checkoutDate=" + checkoutDate +
+                ", status=" + status +
                 ", bookedRooms=" + bookedRooms +
                 ", payment=" + payment +
                 '}';
