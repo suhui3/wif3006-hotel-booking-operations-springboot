@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{/layout/layout-main}">
+<head>
+    <title>Pricing Rules</title>
+</head>
+<body>
+<th:block layout:fragment="content">
+    <div class="container">
+        <h2 class="mb-3" th:text="${hotel.name}">Hotel Name</h2>
+        <div th:if="${message}" class="alert alert-success" th:text="${message}"></div>
+        <div th:if="${#fields.hasErrors('${pricing.*}')}" class="alert alert-danger">
+            Nothing was saved. Please correct the values marked below.
+        </div>
+
+        <form method="post" th:action="@{/manager/hotels/{id}/pricing(id=${hotel.id})}" th:object="${pricing}" id="pricing-form">
+            <h4>Pricing rules</h4>
+            <div class="row mb-4">
+                <div class="col-md-5 mb-3">
+                    <label class="form-label" for="weekendSurchargePercent">Weekend surcharge (%)</label>
+                    <input class="form-control" type="number" min="0" max="100" step="0.01" required
+                           th:field="*{weekendSurchargePercent}" aria-describedby="weekendHelp">
+                    <p class="text-danger mb-0" th:if="${#fields.hasErrors('weekendSurchargePercent')}"
+                       th:errors="*{weekendSurchargePercent}"></p>
+                    <div class="form-text" id="weekendHelp">Added on Friday and Saturday nights, on top of a peak season.</div>
+                </div>
+                <div class="col-md-5 mb-3">
+                    <label class="form-label" for="longStayDiscountPercent">Long-stay discount (%)</label>
+                    <input class="form-control" type="number" min="0" max="100" step="0.01" required
+                           th:field="*{longStayDiscountPercent}" aria-describedby="longStayHelp">
+                    <p class="text-danger mb-0" th:if="${#fields.hasErrors('longStayDiscountPercent')}"
+                       th:errors="*{longStayDiscountPercent}"></p>
+                    <div class="form-text" id="longStayHelp"
+                         th:text="${'Taken off every night of a stay of ' + pricing.longStayMinNights + ' nights or more.'}"></div>
+                </div>
+            </div>
+
+            <h4>Peak seasons</h4>
+            <p class="small text-muted">The increase applies to the base price of every night from the first to the last night.
+                Seasons cannot overlap.</p>
+            <div id="seasons">
+                <div class="row g-2 mb-3 season" th:each="season, stat : *{peakSeasons}"
+                     th:with="path=${'peakSeasons[' + stat.index + ']'}, id=${'peakSeasons' + stat.index}">
+                    <div class="col-md-4">
+                        <label class="form-label" th:for="${id + '.name'}">Name</label>
+                        <input class="form-control" type="text" maxlength="50" required th:field="*{__${path}__.name}">
+                        <p class="text-danger mb-0" th:if="${#fields.hasErrors('__${path}__.name')}"
+                           th:errors="*{__${path}__.name}"></p>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label" th:for="${id + '.startDate'}">First night</label>
+                        <input class="form-control" type="date" max="9999-12-31" required th:field="*{__${path}__.startDate}">
+                        <p class="text-danger mb-0" th:if="${#fields.hasErrors('__${path}__.startDate')}"
+                           th:errors="*{__${path}__.startDate}"></p>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label" th:for="${id + '.endDate'}">Last night</label>
+                        <input class="form-control" type="date" max="9999-12-31" required th:field="*{__${path}__.endDate}">
+                        <p class="text-danger mb-0" th:if="${#fields.hasErrors('__${path}__.endDate')}"
+                           th:errors="*{__${path}__.endDate}"></p>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label" th:for="${id + '.increasePercent'}">Increase (%)</label>
+                        <input class="form-control" type="number" min="0" max="100" step="0.01" required
+                               th:field="*{__${path}__.increasePercent}">
+                        <p class="text-danger mb-0" th:if="${#fields.hasErrors('__${path}__.increasePercent')}"
+                           th:errors="*{__${path}__.increasePercent}"></p>
+                    </div>
+                    <div class="col-md-2">
+                        <span class="form-label d-none d-md-inline-block" aria-hidden="true">&nbsp;</span>
+                        <button class="btn btn-outline-danger d-block remove-season" type="button">Remove</button>
+                    </div>
+                </div>
+            </div>
+            <button class="btn btn-outline-primary mb-4" type="button" id="add-season">Add peak season</button>
+
+            <div>
+                <button class="btn btn-primary" type="submit">Save pricing rules</button>
+                <a class="btn btn-secondary" th:href="@{/manager/hotels}">Back to My Hotels</a>
+            </div>
+        </form>
+
+        <!-- Copied by the script below for each new season -->
+        <template id="season-template">
+            <div class="row g-2 mb-3 season">
+                <div class="col-md-4">
+                    <label class="form-label" for="peakSeasons0.name">Name</label>
+                    <input class="form-control" type="text" maxlength="50" required id="peakSeasons0.name" name="peakSeasons[0].name">
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label" for="peakSeasons0.startDate">First night</label>
+                    <input class="form-control" type="date" max="9999-12-31" required id="peakSeasons0.startDate" name="peakSeasons[0].startDate">
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label" for="peakSeasons0.endDate">Last night</label>
+                    <input class="form-control" type="date" max="9999-12-31" required id="peakSeasons0.endDate" name="peakSeasons[0].endDate">
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label" for="peakSeasons0.increasePercent">Increase (%)</label>
+                    <input class="form-control" type="number" min="0" max="100" step="0.01" required
+                           id="peakSeasons0.increasePercent" name="peakSeasons[0].increasePercent">
+                </div>
+                <div class="col-md-2">
+                    <span class="form-label d-none d-md-inline-block" aria-hidden="true">&nbsp;</span>
+                    <button class="btn btn-outline-danger d-block remove-season" type="button">Remove</button>
+                </div>
+            </div>
+        </template>
+    </div>
+</th:block>
+<th:block layout:fragment="additional-scripts">
+    <script>
+        const seasons = document.getElementById('seasons');
+
+        // The server reads the seasons as a list, so the numbers in the field names must have no gaps
+        function renumberSeasons() {
+            seasons.querySelectorAll('.season').forEach((season, index) => {
+                season.querySelectorAll('input').forEach(input => {
+                    input.name = input.name.replace(/^peakSeasons\[\d+]/, 'peakSeasons[' + index + ']');
+                    input.id = input.id.replace(/^peakSeasons\d+/, 'peakSeasons' + index);
+                });
+                season.querySelectorAll('label').forEach(label => {
+                    label.htmlFor = label.htmlFor.replace(/^peakSeasons\d+/, 'peakSeasons' + index);
+                });
+            });
+        }
+
+        document.getElementById('add-season').addEventListener('click', () => {
+            seasons.append(document.getElementById('season-template').content.cloneNode(true));
+            renumberSeasons();
+            seasons.lastElementChild.querySelector('input').focus();
+        });
+
+        seasons.addEventListener('click', event => {
+            if (event.target.classList.contains('remove-season')) {
+                event.target.closest('.season').remove();
+                renumberSeasons();
+            }
+        });
+    </script>
+</th:block>
+</body>
+</html>
