@@ -3,6 +3,7 @@ package edu.sabanciuniv.hotelbookingapp.model;
 import edu.sabanciuniv.hotelbookingapp.model.enums.RoomType;
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.Formula;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -27,6 +28,8 @@ public class Room {
     @Enumerated(EnumType.STRING)
     private RoomType roomType;
 
+    // Counted from the numbered rooms (RoomUnit) when the row is loaded. It has no column, so it is never saved.
+    @Formula("(select count(*) from room_unit u where u.hotel_id = hotel_id and u.room_type = room_type)")
     private int roomCount;
 
     private double pricePerNight;

@@ -1,10 +1,10 @@
 package edu.sabanciuniv.hotelbookingapp.service.impl;
 
 import edu.sabanciuniv.hotelbookingapp.model.Hotel;
-import edu.sabanciuniv.hotelbookingapp.model.enums.RoomType;
+import edu.sabanciuniv.hotelbookingapp.model.Room;
 import edu.sabanciuniv.hotelbookingapp.model.dto.AddressDTO;
 import edu.sabanciuniv.hotelbookingapp.model.dto.HotelAvailabilityDTO;
-import edu.sabanciuniv.hotelbookingapp.model.dto.RoomDTO;
+import edu.sabanciuniv.hotelbookingapp.model.dto.RoomTypeAvailabilityDTO;
 import edu.sabanciuniv.hotelbookingapp.repository.HotelRepository;
 import edu.sabanciuniv.hotelbookingapp.service.*;
 import jakarta.persistence.EntityNotFoundException;
@@ -14,6 +14,7 @@ import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
@@ -27,7 +28,6 @@ public class HotelSearchServiceImpl implements HotelSearchService {
 
     private final HotelRepository hotelRepository;
     private final AddressService addressService;
-    private final RoomService roomService;
     private final AvailabilityService availabilityService;
 
     @Override
@@ -58,6 +58,7 @@ public class HotelSearchServiceImpl implements HotelSearchService {
         // Convert the combined hotel list to DTOs for the response
         return combinedHotels.stream()
                 .map(hotel -> mapHotelToHotelAvailabilityDto(hotel, checkinDate, checkoutDate))
+                .filter(hotel -> !hotel.getRoomTypes().isEmpty())  // hotel has no rooms at all
                 .collect(Collectors.toList());
     }
 
@@ -80,35 +81,26 @@ public class HotelSearchServiceImpl implements HotelSearchService {
 
     @Override
     public HotelAvailabilityDTO mapHotelToHotelAvailabilityDto(Hotel hotel, LocalDate checkinDate, LocalDate checkoutDate) {
-        List<RoomDTO> roomDTOs = hotel.getRooms().stream()
-                .map(roomService::mapRoomToRoomDto)  // convert each Room to RoomDTO
+        // Room types with 0 rooms are not offered by the hotel, so customers do not see them
+        List<RoomTypeAvailabilityDTO> roomTypes = hotel.getRooms().stream()
+                .filter(room -> room.getRoomCount() > 0)
+                .sorted(Comparator.comparing(Room::getRoomType))
+                .map(room -> RoomTypeAvailabilityDTO.builder()
+                        .roomType(room.getRoomType())
+                        .capacity(room.getRoomType().getCapacity())
+                        .availableRooms(availabilityService.getMinAvailableRooms(room.getId(), checkinDate, checkoutDate))
+                        .pricePerNight(room.getPricePerNight())
+                        .build())
                 .collect(Collectors.toList());
 
         AddressDTO addressDTO = addressService.mapAddressToAddressDto(hotel.getAddress());
-        
-        HotelAvailabilityDTO hotelAvailabilityDTO = HotelAvailabilityDTO.builder()
+
+        return HotelAvailabilityDTO.builder()
                 .id(hotel.getId())
                 .name(hotel.getName())
                 .addressDTO(addressDTO)
-                .roomDTOs(roomDTOs)
+                .roomTypes(roomTypes)
                 .build();
-        
-        // For each room type, find the minimum available rooms across the date range
-        int maxAvailableSingleRooms = hotel.getRooms().stream()
-                .filter(room -> room.getRoomType() == RoomType.SINGLE)
-                .mapToInt(room -> availabilityService.getMinAvailableRooms(room.getId(), checkinDate, checkoutDate))
-                .max()
-                .orElse(0); // Assume no single rooms if none match the filter
-        hotelAvailabilityDTO.setMaxAvailableSingleRooms(maxAvailableSingleRooms);
-
-        int maxAvailableDoubleRooms = hotel.getRooms().stream()
-                .filter(room -> room.getRoomType() == RoomType.DOUBLE)
-                .mapToInt(room -> availabilityService.getMinAvailableRooms(room.getId(), checkinDate, checkoutDate))
-                .max()
-                .orElse(0); // Assume no double rooms if none match the filter
-        hotelAvailabilityDTO.setMaxAvailableDoubleRooms(maxAvailableDoubleRooms);
-
-        return hotelAvailabilityDTO;
     }
 
     private void validateCheckinAndCheckoutDates(LocalDate checkinDate, LocalDate checkoutDate) {

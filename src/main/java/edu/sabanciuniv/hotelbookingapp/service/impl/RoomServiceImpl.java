@@ -58,8 +58,10 @@ public class RoomServiceImpl implements RoomService {
 
         log.info("Room with ID: {} found", roomDTO.getId());
 
-        existingRoom.setRoomType(roomDTO.getRoomType());
-        existingRoom.setRoomCount(roomDTO.getRoomCount());
+        // The type and the count belong to the numbered rooms, so only the price can change here
+        if (existingRoom.getRoomCount() > 0 && roomDTO.getPricePerNight() <= 0) {
+            throw new IllegalArgumentException("A room type with rooms needs a price above 0");
+        }
         existingRoom.setPricePerNight(roomDTO.getPricePerNight());
 
         Room updatedRoom = roomRepository.save(existingRoom);

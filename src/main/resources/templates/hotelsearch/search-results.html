@@ -49,33 +49,15 @@
                             </div>
                             <div class="col-md-6">
                                 <div class="card-body">
-                                    <div class="row">
-                                        <div class="col-6">
-                                            <p class="card-text fw-bold">Available Rooms</p>
-                                            <div class="row">
-                                                <div class="col-6">
-                                                    <p class="card-text">Single:</p>
-                                                    <p class="card-text">Double:</p>
-                                                </div>
-                                                <div class="col-6">
-                                                    <p class="card-text"><span
-                                                            th:text="${hotel.maxAvailableSingleRooms}">0</span></p>
-                                                    <p class="card-text"><span
-                                                            th:text="${hotel.maxAvailableDoubleRooms}">0</span></p>
-                                                </div>
-                                            </div>
-                                        </div>
-                                        <div class="col-6">
-                                            <p class="card-text fw-bold">Price per Night</p>
-                                            <th:block th:each="room : ${hotel.roomDTOs}">
-                                                <p class="card-text" th:if="${room.roomType.name() == 'SINGLE'}">
-                                                    $ <span th:text="${room.pricePerNight}"></span>
-                                                </p>
-                                                <p class="card-text" th:if="${room.roomType.name() == 'DOUBLE'}">
-                                                    $ <span th:text="${room.pricePerNight}"></span>
-                                                </p>
-                                            </th:block>
-                                        </div>
+                                    <div class="row fw-bold">
+                                        <p class="col-4 card-text">Room Type</p>
+                                        <p class="col-4 card-text">Available Rooms</p>
+                                        <p class="col-4 card-text">Price per Night</p>
+                                    </div>
+                                    <div class="row" th:each="room : ${hotel.roomTypes}">
+                                        <p class="col-4 card-text" th:text="${room.roomType.displayName}">Room Type</p>
+                                        <p class="col-4 card-text" th:text="${room.availableRooms}">0</p>
+                                        <p class="col-4 card-text" th:text="'$ ' + ${#numbers.formatDecimal(room.pricePerNight, 1, 'COMMA', 2, 'POINT')}">$ 0.00</p>
                                     </div>
                                 </div>
                             </div>

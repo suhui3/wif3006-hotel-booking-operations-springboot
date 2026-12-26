@@ -14,6 +14,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -26,6 +27,7 @@ public class HotelServiceImpl implements HotelService {
     private final HotelRepository hotelRepository;
     private final AddressService addressService;
     private final RoomService roomService;
+    private final RoomUnitService roomUnitService;
     private final UserService userService;
     private final HotelManagerService hotelManagerService;
 
@@ -55,6 +57,10 @@ public class HotelServiceImpl implements HotelService {
 
         List<Room> savedRooms = roomService.saveRooms(hotelRegistrationDTO.getRoomDTOs(), hotel);
         hotel.setRooms(savedRooms);
+
+        // The room counts on the form are the starting number of rooms
+        roomUnitService.createInitialUnits(hotel.getId(), hotelRegistrationDTO.getRoomDTOs().stream()
+                .collect(Collectors.toMap(RoomDTO::getRoomType, RoomDTO::getRoomCount)));
 
         Hotel savedHotel = hotelRepository.save(hotel);
         log.info("Successfully saved new hotel with ID: {}", hotel.getId());
@@ -184,6 +190,7 @@ public class HotelServiceImpl implements HotelService {
     public HotelDTO mapHotelToHotelDto(Hotel hotel) {
         List<RoomDTO> roomDTOs = hotel.getRooms().stream()
                 .map(roomService::mapRoomToRoomDto)  // convert each Room to RoomDTO
+                .sorted(Comparator.comparing(RoomDTO::getRoomType))  // same order on every page
                 .collect(Collectors.toList());  // collect results to a list
 
         AddressDTO addressDTO = addressService.mapAddressToAddressDto(hotel.getAddress());

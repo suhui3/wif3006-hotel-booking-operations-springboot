@@ -43,11 +43,10 @@ public class HotelManagerController {
     public String showAddHotelForm(Model model) {
         HotelRegistrationDTO hotelRegistrationDTO = new HotelRegistrationDTO();
 
-        // Initialize roomDTOs with SINGLE and DOUBLE room types
-        RoomDTO singleRoom = new RoomDTO(null, null, RoomType.SINGLE, 0, 0.0);
-        RoomDTO doubleRoom = new RoomDTO(null, null, RoomType.DOUBLE, 0, 0.0);
-        hotelRegistrationDTO.getRoomDTOs().add(singleRoom);
-        hotelRegistrationDTO.getRoomDTOs().add(doubleRoom);
+        // One entry per room type. A type the hotel does not offer keeps 0 rooms.
+        for (RoomType roomType : RoomType.values()) {
+            hotelRegistrationDTO.getRoomDTOs().add(new RoomDTO(null, null, roomType, 0, 0.0));
+        }
 
         model.addAttribute("hotel", hotelRegistrationDTO);
         return "hotelmanager/hotels-add";
@@ -74,6 +73,7 @@ public class HotelManagerController {
         Long managerId = getCurrentManagerId();
         List<HotelDTO> hotelList = hotelService.findAllHotelDtosByManagerId(managerId);
         model.addAttribute("hotels", hotelList);
+        model.addAttribute("roomTypes", RoomType.values());
         return "hotelmanager/hotels";
     }
 
