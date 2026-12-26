@@ -14,12 +14,15 @@
                     <div class="alert alert-success" th:text="${message}">
                     </div>
                 </div>
+                <div th:if="${errorMessage}" class="alert alert-danger" th:text="${errorMessage}"></div>
                 <table class="table table-striped align-middle">
                     <thead>
                     <tr>
                         <th>ID</th>
                         <th>Name</th>
                         <th th:each="roomType : ${roomTypes}" th:text="${roomType.displayName + ' Room Price'}"></th>
+                        <th>Rooms</th>
+                        <th>Pricing</th>
                         <th>Edit</th>
                         <th>Delete</th>
                     </tr>
@@ -29,6 +32,12 @@
                         <td th:text="${hotel.id}"></td>
                         <td th:text="${hotel.name}"></td>
                         <td th:each="room : ${hotel.roomDTOs}" th:text="${room.roomCount > 0 ? '$ ' + #numbers.formatDecimal(room.pricePerNight, 1, 'COMMA', 2, 'POINT') : 'Not offered'}"></td>
+                        <td>
+                            <a th:href="@{/manager/hotels/{id}/rooms(id=${hotel.id})}">Rooms</a>
+                        </td>
+                        <td>
+                            <a th:href="@{/manager/hotels/{id}/pricing(id=${hotel.id})}">Pricing</a>
+                        </td>
                         <td>
                             <a th:href="@{/manager/hotels/edit/{id}(id=${hotel.id})}">Edit</a>
                         </td>

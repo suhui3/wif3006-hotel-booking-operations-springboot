@@ -13,7 +13,6 @@ import org.springframework.dao.DataAccessException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
-import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -31,7 +30,6 @@ public class TestDataInitializer implements CommandLineRunner {
     private final PasswordEncoder passwordEncoder;
     private final AddressRepository addressRepository;
     private final HotelRepository hotelRepository;
-    private final AvailabilityRepository availabilityRepository;
     private final RoomUnitService roomUnitService;
 
     @Override
@@ -177,16 +175,6 @@ public class TestDataInitializer implements CommandLineRunner {
                             .collect(Collectors.toMap(Room::getRoomType, Room::getRoomCount)));
                 }
                 log.info("Hotel data persisted");
-
-                Availability av1Berlin1 = Availability.builder().hotel(hotelBerlin1)
-                        .date(LocalDate.of(2023,9,1)).room(singleRoomBerlin1).availableRooms(5).build();
-                Availability av2Berlin1 = Availability.builder().hotel(hotelBerlin1)
-                        .date(LocalDate.of(2023,9,2)).room(doubleRoomBerlin1).availableRooms(7).build();
-
-                availabilityRepository.save(av1Berlin1);
-                availabilityRepository.save(av2Berlin1);
-                log.info("Availability data persisted");
-
             } else {
                 log.info("Test data persistence is not required");
             }

@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- The price of each night. lines: a list of NightPriceDTO.
+     showRooms: true when the lines have several room types or quantities, as on the payment page. -->
+<table class="table table-sm mb-0" th:fragment="table(lines, showRooms)">
+    <thead>
+    <tr>
+        <th>Night</th>
+        <th th:if="${showRooms}">Rooms</th>
+        <th class="text-end">Base price</th>
+        <th class="text-end">Surcharge or discount</th>
+        <th class="text-end" th:text="${showRooms} ? 'Amount' : 'Price'">Price</th>
+    </tr>
+    </thead>
+    <tbody>
+    <tr th:each="line : ${lines}">
+        <td class="text-nowrap" th:text="${#temporals.format(line.night, 'EEE d MMM yyyy')}">Fri 1 Jan 2027</td>
+        <td th:if="${showRooms}" th:text="${line.quantity + ' x ' + line.roomType.displayName}">1 x Single</td>
+        <td class="text-end text-nowrap" th:text="'$ ' + ${#numbers.formatDecimal(line.baseRate, 1, 'COMMA', 2, 'POINT')}">$ 0.00</td>
+        <td class="text-end text-nowrap"
+            th:text="${line.adjustment.signum() == 0} ? '–' : ((${line.adjustment.signum() > 0} ? '+ $ ' : '- $ ') + ${#numbers.formatDecimal(line.adjustment.abs(), 1, 'COMMA', 2, 'POINT')})">–</td>
+        <td class="text-end text-nowrap" th:text="'$ ' + ${#numbers.formatDecimal(line.amount, 1, 'COMMA', 2, 'POINT')}">$ 0.00</td>
+    </tr>
+    </tbody>
+</table>
+</body>
+</html>

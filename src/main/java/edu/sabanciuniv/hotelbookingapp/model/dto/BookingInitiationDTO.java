@@ -21,6 +21,9 @@ public class BookingInitiationDTO {
     private LocalDate checkoutDate;
     private long durationDays;
     private List<RoomSelectionDTO> roomSelections = new ArrayList<>();
+
+    // The price the customer saw. Both are set by the server from the quote, never by the browser.
     private BigDecimal totalPrice;
+    private List<NightPriceDTO> nightPrices = new ArrayList<>();
 
 }
