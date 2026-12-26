@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{/layout/layout-main}">
+<head>
+    <title>Room Status Board</title>
+</head>
+<body>
+<th:block layout:fragment="content">
+    <div class="container">
+        <h2 class="mb-3">Room status board</h2>
+        <div th:if="${message}" class="alert alert-success" th:text="${message}"></div>
+        <div th:if="${errorMessage}" class="alert alert-danger" th:text="${errorMessage}"></div>
+
+        <p th:if="${board != null and board.totalRooms == 0}">No rooms have been set up for this hotel.</p>
+
+        <th:block th:if="${board != null and board.totalRooms > 0}">
+            <!-- Number of rooms in each status, for the whole hotel -->
+            <div class="row row-cols-2 row-cols-md-4 g-2 mb-3" id="status-totals">
+                <div class="col" th:each="entry : ${board.roomsPerStatus}">
+                    <div class="border rounded text-center p-2">
+                        <span th:text="${entry.key.displayName + ': ' + entry.value}">Clean: 0</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Filter -->
+            <form method="get" th:action="@{/staff/rooms}" class="d-flex flex-wrap align-items-center gap-2 mb-3">
+                <label class="visually-hidden" for="status">Status</label>
+                <select class="form-select w-auto" id="status" name="status">
+                    <option value="">All statuses</option>
+                    <option th:each="option : ${statuses}" th:value="${option.name()}" th:text="${option.displayName}"
+                            th:selected="${option == selectedStatus}"></option>
+                </select>
+                <label class="visually-hidden" for="roomType">Room type</label>
+                <select class="form-select w-auto" id="roomType" name="roomType">
+                    <option value="">All room types</option>
+                    <option th:each="type : ${roomTypes}" th:value="${type.name()}" th:text="${type.displayName}"
+                            th:selected="${type == selectedRoomType}"></option>
+                </select>
+                <button class="btn btn-primary" type="submit">Filter</button>
+                <a class="btn btn-outline-secondary" th:href="@{/staff/rooms}">Clear</a>
+            </form>
+
+            <p th:if="${board.rooms.isEmpty()}">No rooms found.</p>
+
+            <!-- Rooms -->
+            <div class="row row-cols-2 row-cols-md-4 row-cols-lg-6 g-2 mb-4" id="rooms">
+                <div class="col" th:each="room : ${board.rooms}">
+                    <div class="card h-100 text-center">
+                        <div class="card-body p-2">
+                            <h5 class="card-title mb-0" th:text="${room.roomNumber}">101</h5>
+                            <p class="small text-muted mb-1" th:text="${room.roomType.displayName}">Single</p>
+                            <span class="badge" th:text="${room.status.displayName}"
+                                  th:classappend="${room.status.name() == 'CLEAN'} ? 'text-bg-success' : (${room.status.name() == 'DIRTY'} ? 'text-bg-warning' : (${room.status.name() == 'OCCUPIED'} ? 'text-bg-primary' : 'text-bg-secondary'))">Clean</span>
+                            <form method="post" class="mt-2" th:if="${room.status.name() == 'DIRTY'}"
+                                  th:action="@{/staff/rooms/{id}/clean(id=${room.unitId})}"
+                                  th:attr="data-room=${room.roomNumber}"
+                                  onsubmit="return confirm('Mark room ' + this.dataset.room + ' as cleaned?');">
+                                <input type="hidden" name="status" th:if="${selectedStatus}" th:value="${selectedStatus.name()}">
+                                <input type="hidden" name="roomType" th:if="${selectedRoomType}" th:value="${selectedRoomType.name()}">
+                                <button class="btn btn-outline-success btn-sm" type="submit">Mark as cleaned</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </th:block>
+    </div>
+</th:block>
+</body>
+</html>

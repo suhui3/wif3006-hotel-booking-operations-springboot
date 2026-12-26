@@ -13,7 +13,17 @@
         <th:block th:if="${hotelName}">
             <p>You are working at <strong th:text="${hotelName}">Hotel Name</strong>.</p>
             <!-- One card per staff page, as on the manager dashboard -->
-            <div class="row g-3"></div>
+            <div class="row g-3">
+                <div class="col-md-6 col-lg-3">
+                    <div class="card">
+                        <div class="card-body text-center">
+                            <i class="bi bi-door-open fs-1"></i>
+                            <h5 class="card-title">Room Status Board</h5>
+                            <a th:href="@{/staff/rooms}" class="btn btn-primary">Go</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
         </th:block>
     </div>
 </th:block>

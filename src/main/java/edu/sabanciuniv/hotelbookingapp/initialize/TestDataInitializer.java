@@ -188,7 +188,7 @@ public class TestDataInitializer implements CommandLineRunner {
                 log.info("Module 2 demo data persisted");
 
                 staffDemoData.create(hotelStaffRole);
-                log.info("Staff accounts persisted");
+                log.info("Module 4 demo data persisted");
             } else {
                 log.info("Test data persistence is not required");
             }

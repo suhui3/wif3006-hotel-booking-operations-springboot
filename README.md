@@ -154,6 +154,10 @@ Log in as `manager2@hotel.com` and use **Camel Boutique Hotel Berlin**, a small 
 | 18th to 24th of next month | Peak season, +30% | UC-07 |
 | Last month and next month | Bookings with stored night prices | UC-10 |
 
+### 6. Demo data for Module 4
+
+Log in as `staff1@hotel.com` or `staff2@hotel.com`. Both work at **Camel Boutique Hotel Berlin**, where rooms 102, 203 and 301 start as Dirty (UC-19 and UC-20). To show a room as Out of Order, log in as `manager2@hotel.com` and block it from today.
+
 ## Team Rules
 
 - After pulling changes to models, enums or seed data, reset your database. **This deletes your local data:** run `docker rm -f hotel-mysql`, then create it again (step 2).

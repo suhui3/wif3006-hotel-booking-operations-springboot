@@ -51,6 +51,9 @@
                 <li class="nav-item" sec:authorize="hasRole('ROLE_HOTEL_STAFF')">
                     <a class="nav-link" th:href="@{/staff/dashboard}">Dashboard</a>
                 </li>
+                <li class="nav-item" sec:authorize="hasRole('ROLE_HOTEL_STAFF')">
+                    <a class="nav-link" th:href="@{/staff/rooms}">Room Status</a>
+                </li>
                 <!-- Logout -->
                 <li class="nav-item" sec:authorize="isAuthenticated()">
                     <div class="d-flex justify-content-end">
