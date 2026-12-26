@@ -1,5 +1,6 @@
 package edu.sabanciuniv.hotelbookingapp.controller;
 
+import edu.sabanciuniv.hotelbookingapp.exception.RoomsUnavailableException;
 import edu.sabanciuniv.hotelbookingapp.model.dto.*;
 import edu.sabanciuniv.hotelbookingapp.service.BookingService;
 import edu.sabanciuniv.hotelbookingapp.service.HotelService;
@@ -82,6 +83,12 @@ public class BookingController {
             redirectAttributes.addFlashAttribute("bookingDTO", bookingDTO);
 
             return "redirect:/booking/confirmation";
+        } catch (RoomsUnavailableException e) {
+            // Someone else booked the rooms in the meantime
+            redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
+            redirectAttributes.addAttribute("checkinDate", bookingInitiationDTO.getCheckinDate().toString());
+            redirectAttributes.addAttribute("checkoutDate", bookingInitiationDTO.getCheckoutDate().toString());
+            return "redirect:/hotel-details/" + bookingInitiationDTO.getHotelId();
         } catch (Exception e) {
             log.error("An error occurred while completing the booking", e);
             redirectAttributes.addFlashAttribute("errorMessage", "An unexpected error occurred. Please try again later.");

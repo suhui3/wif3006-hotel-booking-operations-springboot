@@ -49,12 +49,13 @@ public class BookingServiceImpl implements BookingService {
     @Override
     @Transactional
     public BookingDTO confirmBooking(BookingInitiationDTO bookingInitiationDTO, Long customerId) {
+        // Must be the first query of the transaction, and before the booking is saved (see AvailabilityService)
+        availabilityService.requireAvailable(bookingInitiationDTO.getHotelId(), bookingInitiationDTO.getCheckinDate(),
+                bookingInitiationDTO.getCheckoutDate(), bookingInitiationDTO.getRoomSelections());
         Booking savedBooking = this.saveBooking(bookingInitiationDTO, customerId);
         Payment savedPayment = paymentService.savePayment(bookingInitiationDTO, savedBooking);
         savedBooking.setPayment(savedPayment);
         bookingRepository.save(savedBooking);
-        availabilityService.updateAvailabilities(bookingInitiationDTO.getHotelId(), bookingInitiationDTO.getCheckinDate(),
-                bookingInitiationDTO.getCheckoutDate(), bookingInitiationDTO.getRoomSelections());
         return mapBookingModelToBookingDto(savedBooking);
     }
 
