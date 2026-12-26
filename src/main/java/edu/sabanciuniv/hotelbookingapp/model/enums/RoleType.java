@@ -4,5 +4,6 @@ public enum RoleType {
 
     ADMIN,
     CUSTOMER,
-    HOTEL_MANAGER
+    HOTEL_MANAGER,
+    HOTEL_STAFF
 }

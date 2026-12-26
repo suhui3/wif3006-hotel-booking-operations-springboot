@@ -134,6 +134,13 @@ Go to http://localhost:8080 and log in with one of these test accounts (password
 | Customer with demo bookings | `customer2@hotel.com` |
 | Hotel manager (Istanbul hotels) | `manager1@hotel.com` |
 | Hotel manager (Berlin hotels) | `manager2@hotel.com` |
+| Hotel staff (Camel Boutique Hotel Berlin) | `staff1@hotel.com`, `staff2@hotel.com` |
+| Hotel staff (Hotel Adlon Kempinski Berlin) | `staff3@hotel.com` |
+| Hotel staff (The Ritz-Carlton Berlin) | `staff4@hotel.com` |
+| Hotel staff (InterContinental Berlin) | `staff5@hotel.com` |
+| Hotel staff (Swissotel The Bosphorus Istanbul) | `staff6@hotel.com` |
+| Hotel staff (Four Seasons Hotel Istanbul) | `staff7@hotel.com` |
+| Hotel staff (Ciragan Palace Kempinski Istanbul) | `staff8@hotel.com` |
 
 ### 5. Demo data for Module 2
 

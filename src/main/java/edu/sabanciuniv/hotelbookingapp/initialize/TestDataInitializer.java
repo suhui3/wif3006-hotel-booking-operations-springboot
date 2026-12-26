@@ -32,6 +32,7 @@ public class TestDataInitializer implements CommandLineRunner {
     private final HotelRepository hotelRepository;
     private final RoomUnitService roomUnitService;
     private final RoomPricingDemoData roomPricingDemoData;
+    private final StaffDemoData staffDemoData;
 
     @Override
     @Transactional
@@ -46,10 +47,12 @@ public class TestDataInitializer implements CommandLineRunner {
                 Role adminRole = new Role(RoleType.ADMIN);
                 Role customerRole = new Role(RoleType.CUSTOMER);
                 Role hotelManagerRole = new Role(RoleType.HOTEL_MANAGER);
+                Role hotelStaffRole = new Role(RoleType.HOTEL_STAFF);
 
                 roleRepository.save(adminRole);
                 roleRepository.save(customerRole);
                 roleRepository.save(hotelManagerRole);
+                roleRepository.save(hotelStaffRole);
                 log.info("Role data persisted");
 
                 User user1 = User.builder().username("admin@hotel.com").password(passwordEncoder.encode("1")).name("Admin").lastName("Admin").role(adminRole).build();
@@ -183,6 +186,9 @@ public class TestDataInitializer implements CommandLineRunner {
 
                 roomPricingDemoData.create(hm2, c2);
                 log.info("Module 2 demo data persisted");
+
+                staffDemoData.create(hotelStaffRole);
+                log.info("Staff accounts persisted");
             } else {
                 log.info("Test data persistence is not required");
             }

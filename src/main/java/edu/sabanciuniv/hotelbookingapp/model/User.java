@@ -47,6 +47,9 @@ public class User {
     @OneToOne(mappedBy = "user", cascade = CascadeType.ALL)
     private HotelManager hotelManager;
 
+    @OneToOne(mappedBy = "user", cascade = CascadeType.ALL)
+    private Staff staff;
+
     @Override
     public String toString() {
         return "User{" +

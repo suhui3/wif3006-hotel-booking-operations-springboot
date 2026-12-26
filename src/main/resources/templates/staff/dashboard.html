@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{/layout/layout-main}">
+<head>
+    <title>Staff Dashboard</title>
+</head>
+<body>
+<th:block layout:fragment="content">
+    <div class="container">
+        <h2 class="mb-3">Staff dashboard</h2>
+        <div th:if="${errorMessage}" class="alert alert-danger" th:text="${errorMessage}"></div>
+
+        <th:block th:if="${hotelName}">
+            <p>You are working at <strong th:text="${hotelName}">Hotel Name</strong>.</p>
+            <!-- One card per staff page, as on the manager dashboard -->
+            <div class="row g-3"></div>
+        </th:block>
+    </div>
+</th:block>
+</body>
+</html>
