@@ -57,7 +57,17 @@
                                 </details>
                             </td>
                             <td>
-                                <span class="text-danger fw-bold" th:if="${room.availableRooms == 0}">Sold out</span>
+                                <th:block th:if="${room.availableRooms == 0}">
+                                    <span class="text-danger fw-bold">Sold out</span>
+                                    <!-- These belong to the upgrade form of this room type, below the booking form -->
+                                    <div class="input-group input-group-sm mt-1" style="max-width: 220px;">
+                                        <input type="number" name="quantity" class="form-control" value="1" min="1" max="1000" required
+                                               th:attr="form=${'upgrade-form-' + room.roomType.name()}"
+                                               th:aria-label="${'Number of ' + room.roomType.displayName + ' rooms you need'}"/>
+                                        <button class="btn btn-outline-primary"
+                                                th:attr="form=${'upgrade-form-' + room.roomType.name()}">See upgrade</button>
+                                    </div>
+                                </th:block>
                                 <select class="form-select room-select" th:if="${room.availableRooms > 0}"
                                         th:name="${'roomSelections[' + iterStat.index + '].count'}"
                                         th:aria-label="${'Number of ' + room.roomType.displayName + ' rooms'}"
@@ -80,6 +90,14 @@
                         </tbody>
                     </table>
                     <input type="hidden" name="hotelId" th:value="${hotel.id}"/>
+                    <input type="hidden" name="checkinDate" th:value="${checkinDate}"/>
+                    <input type="hidden" name="checkoutDate" th:value="${checkoutDate}"/>
+                </form>
+                <!-- A form cannot be inside another form, so the upgrade forms are here -->
+                <form th:each="room : ${hotel.roomTypes}" th:if="${room.availableRooms == 0}" method="get"
+                      th:id="${'upgrade-form-' + room.roomType.name()}"
+                      th:action="@{/hotel-details/{id}/upgrade(id=${hotel.id})}">
+                    <input type="hidden" name="roomType" th:value="${room.roomType.name()}"/>
                     <input type="hidden" name="checkinDate" th:value="${checkinDate}"/>
                     <input type="hidden" name="checkoutDate" th:value="${checkoutDate}"/>
                 </form>
