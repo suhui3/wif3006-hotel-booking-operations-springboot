@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{/layout/layout-main}">
+<head>
+    <title>Occupancy Report</title>
+</head>
+<body>
+<th:block layout:fragment="content">
+    <div class="container">
+        <h2 class="mb-3">Occupancy report</h2>
+        <div th:if="${errorMessage}" class="alert alert-danger" th:text="${errorMessage}"></div>
+
+        <p th:if="${hotels.isEmpty()}">You have no hotels yet. <a th:href="@{/manager/hotels/add}">Add a hotel</a></p>
+
+        <th:block th:unless="${hotels.isEmpty()}">
+            <!-- Hotel and month -->
+            <form method="get" th:action="@{/manager/reports}" class="d-flex flex-wrap align-items-center gap-2 mb-4">
+                <label class="visually-hidden" for="hotelId">Hotel</label>
+                <select class="form-select w-auto" id="hotelId" name="hotelId">
+                    <option th:each="hotel : ${hotels}" th:value="${hotel.id}" th:text="${hotel.name}"
+                            th:selected="${hotel.id == report.hotelId}">Hotel Name</option>
+                </select>
+                <label class="visually-hidden" for="month">Month</label>
+                <input class="form-control w-auto" id="month" name="month" type="month" placeholder="YYYY-MM"
+                       th:value="${report.month}" required>
+                <button class="btn btn-primary" type="submit">Show</button>
+                <a class="btn btn-outline-secondary"
+                   th:href="@{/manager/reports(hotelId=${report.hotelId}, month=${report.month.minusMonths(1)})}">Previous month</a>
+                <a class="btn btn-outline-secondary"
+                   th:href="@{/manager/reports(hotelId=${report.hotelId}, month=${report.month.plusMonths(1)})}">Next month</a>
+            </form>
+
+            <h4>
+                <span th:text="${report.hotelName + ', ' + #temporals.format(report.month.atDay(1), 'MMMM yyyy')}">Hotel, January 2027</span>
+                <span class="badge text-bg-info" th:if="${report.onTheBooks}">On the books</span>
+            </h4>
+            <p class="text-muted" th:if="${report.onTheBooks}">This month has not started. The figures use the bookings made so far.</p>
+            <p class="text-muted" th:if="${report.month == currentMonth}">This month is not over. The figures use the bookings made so far.</p>
+            <div class="alert alert-warning" th:if="${report.roomNightsWithoutPrice > 0}"
+                 th:text="${report.roomNightsWithoutPrice + ' of the ' + report.hotelFigures.roomNightsSold + ' room-nights sold have no stored price, because they were booked before prices per night were saved. Their revenue is missing, so ADR and RevPAR are too low.'}"></div>
+
+            <!-- Hotel figures -->
+            <div class="row g-3 mb-4 text-center" th:with="figures=${report.hotelFigures}">
+                <div class="col-6 col-lg-3">
+                    <div class="card h-100"><div class="card-body">
+                        <div class="text-muted">Occupancy rate</div>
+                        <div class="fs-3 fw-bold" id="occupancy" th:text="${figures.occupancyPercent == null} ? 'N/A' : ${#numbers.formatDecimal(figures.occupancyPercent, 1, 'COMMA', 1, 'POINT')} + '%'">0.0%</div>
+                    </div></div>
+                </div>
+                <div class="col-6 col-lg-3">
+                    <div class="card h-100"><div class="card-body">
+                        <div class="text-muted">Average daily rate (ADR)</div>
+                        <div class="fs-3 fw-bold" id="adr" th:text="${figures.averageDailyRate == null} ? 'N/A' : '$ ' + ${#numbers.formatDecimal(figures.averageDailyRate, 1, 'COMMA', 2, 'POINT')}">$ 0.00</div>
+                    </div></div>
+                </div>
+                <div class="col-6 col-lg-3">
+                    <div class="card h-100"><div class="card-body">
+                        <div class="text-muted">Revenue per available room (RevPAR)</div>
+                        <div class="fs-3 fw-bold" id="revpar" th:text="${figures.revenuePerAvailableRoom == null} ? 'N/A' : '$ ' + ${#numbers.formatDecimal(figures.revenuePerAvailableRoom, 1, 'COMMA', 2, 'POINT')}">$ 0.00</div>
+                    </div></div>
+                </div>
+                <div class="col-6 col-lg-3">
+                    <div class="card h-100"><div class="card-body">
+                        <div class="text-muted">Room revenue</div>
+                        <div class="fs-3 fw-bold" id="revenue" th:text="'$ ' + ${#numbers.formatDecimal(figures.roomRevenue, 1, 'COMMA', 2, 'POINT')}">$ 0.00</div>
+                    </div></div>
+                </div>
+            </div>
+
+            <!-- Figures of each room type -->
+            <p th:if="${report.rows.isEmpty()}">This hotel has no rooms yet.</p>
+            <div class="table-responsive" th:unless="${report.rows.isEmpty()}">
+                <table class="table table-bordered text-end align-middle" id="report-table">
+                    <thead>
+                    <tr>
+                        <th class="text-start">Room type</th>
+                        <th>Room-nights available</th>
+                        <th>Room-nights sold</th>
+                        <th>Occupancy</th>
+                        <th>Room revenue</th>
+                        <th>ADR</th>
+                        <th>RevPAR</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="row : ${report.rows}">
+                        <th class="text-start" th:text="${row.roomType.displayName}">Room Type</th>
+                        <th:block th:insert="~{:: cells(${row.figures})}"></th:block>
+                    </tr>
+                    </tbody>
+                    <tfoot>
+                    <tr class="fw-bold">
+                        <th class="text-start">Hotel</th>
+                        <th:block th:insert="~{:: cells(${report.hotelFigures})}"></th:block>
+                    </tr>
+                    </tfoot>
+                </table>
+            </div>
+            <ul class="small text-muted">
+                <li>Room-nights available: numbered rooms without out-of-order rooms, added up over the nights of the month.
+                    A room also counts in the months before it was added to the system.</li>
+                <li>Room-nights sold: rooms in confirmed, checked-in and checked-out bookings. Cancelled and no-show bookings do not count.</li>
+                <li>Occupancy = sold ÷ available. ADR = revenue ÷ sold. RevPAR = revenue ÷ available. N/A: there is nothing to divide by.</li>
+            </ul>
+        </th:block>
+    </div>
+</th:block>
+
+<!-- The number cells of one table row. Only used by the table above. -->
+<th:block th:if="${false}">
+    <th:block th:fragment="cells(f)">
+        <td th:text="${#numbers.formatInteger(f.roomNightsAvailable, 1, 'COMMA')}">0</td>
+        <td th:text="${#numbers.formatInteger(f.roomNightsSold, 1, 'COMMA')}">0</td>
+        <td th:text="${f.occupancyPercent == null} ? 'N/A' : ${#numbers.formatDecimal(f.occupancyPercent, 1, 'COMMA', 1, 'POINT')} + '%'">0.0%</td>
+        <td class="text-nowrap" th:text="'$ ' + ${#numbers.formatDecimal(f.roomRevenue, 1, 'COMMA', 2, 'POINT')}">$ 0.00</td>
+        <td class="text-nowrap" th:text="${f.averageDailyRate == null} ? 'N/A' : '$ ' + ${#numbers.formatDecimal(f.averageDailyRate, 1, 'COMMA', 2, 'POINT')}">N/A</td>
+        <td class="text-nowrap" th:text="${f.revenuePerAvailableRoom == null} ? 'N/A' : '$ ' + ${#numbers.formatDecimal(f.revenuePerAvailableRoom, 1, 'COMMA', 2, 'POINT')}">$ 0.00</td>
+    </th:block>
+</th:block>
+</body>
+</html>
