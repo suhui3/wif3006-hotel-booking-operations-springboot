@@ -1,13 +1,15 @@
 package edu.sabanciuniv.hotelbookingapp.controller;
 
-import edu.sabanciuniv.hotelbookingapp.model.Availability;
+import edu.sabanciuniv.hotelbookingapp.model.BookedRoom;
+import edu.sabanciuniv.hotelbookingapp.model.Booking;
 import edu.sabanciuniv.hotelbookingapp.model.Hotel;
 import edu.sabanciuniv.hotelbookingapp.model.Room;
 import edu.sabanciuniv.hotelbookingapp.model.dto.HotelAvailabilityDTO;
 import edu.sabanciuniv.hotelbookingapp.model.dto.RoomTypeAvailabilityDTO;
 import edu.sabanciuniv.hotelbookingapp.model.dto.RoomUnitDTO;
 import edu.sabanciuniv.hotelbookingapp.model.enums.RoomType;
-import edu.sabanciuniv.hotelbookingapp.repository.AvailabilityRepository;
+import edu.sabanciuniv.hotelbookingapp.repository.BookingRepository;
+import edu.sabanciuniv.hotelbookingapp.repository.CustomerRepository;
 import edu.sabanciuniv.hotelbookingapp.repository.HotelRepository;
 import edu.sabanciuniv.hotelbookingapp.service.HotelSearchService;
 import edu.sabanciuniv.hotelbookingapp.service.RoomUnitService;
@@ -58,7 +60,9 @@ class RoomTypePagesTest {
     @Autowired
     private HotelRepository hotelRepository;
     @Autowired
-    private AvailabilityRepository availabilityRepository;
+    private BookingRepository bookingRepository;
+    @Autowired
+    private CustomerRepository customerRepository;
     @Autowired
     private HotelSearchService hotelSearchService;
     @Autowired
@@ -170,16 +174,27 @@ class RoomTypePagesTest {
     }
 
     @Test
-    void soldOutHotelIsNotFoundThroughATypeItDoesNotOffer() {
+    void soldOutTypeIsLabelledAndSoldOutHotelIsNotFound() throws Exception {
         Hotel hotel = seedHotel();
-        for (Room room : hotel.getRooms()) {
-            if (room.getRoomCount() > 0) {
-                availabilityRepository.save(Availability.builder()
-                        .hotel(hotel).room(room).date(checkin).availableRooms(0).build());
-            }
-        }
+        bookAllRooms(hotel, RoomType.DELUXE);
 
+        mockMvc.perform(get("/hotel-details/" + hotel.getId()).with(CUSTOMER)
+                        .param("checkinDate", checkin.toString()).param("checkoutDate", checkin.plusDays(1).toString()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Sold out")));
+        assertTrue(search("Berlin", 1).stream().anyMatch(found -> found.getName().equals(HOTEL_WITHOUT_SUITES)));
+
+        bookAllRooms(hotel, RoomType.SINGLE);
+        bookAllRooms(hotel, RoomType.DOUBLE);
         assertTrue(search("Berlin", 1).stream().noneMatch(found -> found.getName().equals(HOTEL_WITHOUT_SUITES)));
+    }
+
+    private void bookAllRooms(Hotel hotel, RoomType roomType) {
+        Booking booking = Booking.builder().hotel(hotel).customer(customerRepository.findAll().get(0))
+                .checkinDate(checkin).checkoutDate(checkin.plusDays(1)).build();
+        booking.getBookedRooms().add(BookedRoom.builder().booking(booking).roomType(roomType)
+                .count(room(hotel, roomType).getRoomCount()).build());
+        bookingRepository.save(booking);
     }
 
     private MockHttpServletRequestBuilder addHotel(String name, String suitePrice) {

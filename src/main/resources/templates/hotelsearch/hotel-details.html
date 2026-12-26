@@ -8,6 +8,7 @@
 <body>
 <th:block layout:fragment="content">
     <div class="container">
+        <div th:if="${errorMessage}" class="alert alert-danger" th:text="${errorMessage}"></div>
         <div class="row align-items-stretch mb-4">
             <div class="col-md-6">
                 <h3 class="mb-3"><strong th:text="${hotel.name}">Hotel Name</strong></h3>
@@ -48,17 +49,24 @@
                             <td>
                                 <i class="bi-person-fill" th:each="guest : ${#numbers.sequence(1, room.capacity)}"></i>
                             </td>
-                            <td th:utext="'$ ' + ${#numbers.formatDecimal(room.pricePerNight * durationDays, 0, 'COMMA', 2, 'POINT')}">Price</td>
                             <td>
-                                <select class="form-select room-select"
-                                        th:data-duration-price="${room.pricePerNight * durationDays}">
+                                <span th:text="'$ ' + ${#numbers.formatDecimal(room.stayPrice, 1, 'COMMA', 2, 'POINT')}">Price</span>
+                                <details class="small mt-1">
+                                    <summary>Price per night</summary>
+                                    <table th:replace="~{fragment/night-prices :: table(${room.nightPrices}, false)}"></table>
+                                </details>
+                            </td>
+                            <td>
+                                <span class="text-danger fw-bold" th:if="${room.availableRooms == 0}">Sold out</span>
+                                <select class="form-select room-select" th:if="${room.availableRooms > 0}"
+                                        th:name="${'roomSelections[' + iterStat.index + '].count'}"
+                                        th:aria-label="${'Number of ' + room.roomType.displayName + ' rooms'}"
+                                        th:data-stay-price="${room.stayPrice}">
                                     <option th:each="num : ${#numbers.sequence(0, room.availableRooms)}"
                                             th:value="${num}" th:text="${num}"></option>
                                 </select>
                                 <input type="hidden" th:name="${'roomSelections[' + iterStat.index + '].roomType'}"
                                        th:value="${room.roomType.name()}"/>
-                                <input type="hidden" th:name="${'roomSelections[' + iterStat.index + '].count'}"
-                                       value="0" id="roomCountInput"/>
                             </td>
                             <!-- Display the button only on the first row, but make it span all rows -->
                             <td th:if="${iterStat.index == 0}" th:attr="rowspan=${#lists.size(hotel.roomTypes)}">
@@ -71,11 +79,9 @@
                         </tr>
                         </tbody>
                     </table>
-                    <input type="hidden" id="totalPriceInput" name="totalPrice"/>
                     <input type="hidden" name="hotelId" th:value="${hotel.id}"/>
                     <input type="hidden" name="checkinDate" th:value="${checkinDate}"/>
                     <input type="hidden" name="checkoutDate" th:value="${checkoutDate}"/>
-                    <input type="hidden" name="durationDays" th:value="${durationDays}"/>
                 </form>
             </div>
         </div>
@@ -109,19 +115,20 @@
                 return '$ ' + price.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
             }
 
-            // Calculate the total cost
+            // Calculate the total cost. This is only a preview: the server calculates the price again.
             function calculateTotal() {
                 let total = 0;
+                let selectedRooms = 0;
                 roomSelect.each(function () {
-                    let roomDurationPrice = parseFloat($(this).data("duration-price"));
+                    let roomStayPrice = parseFloat($(this).data("stay-price"));
                     let roomCount = parseInt($(this).val(), 10);
-                    total += roomDurationPrice * roomCount;
+                    total += roomStayPrice * roomCount;
+                    selectedRooms += roomCount;
                 });
 
                 $("#totalPrice").html('<strong>' + formatPrice(total) + '</strong>');
-                $("#totalPriceInput").val(total.toFixed(2));
 
-                if (total === 0) {
+                if (selectedRooms === 0) {
                     reserveButton.prop('disabled', true);
                     reserveButton.removeClass('btn-primary').addClass('btn-secondary');
                 } else {
@@ -136,17 +143,8 @@
                 calculateTotal();
             });
 
-            // Update the room count and calculate the total when room selection changes
-            roomSelect.on("change", function () {
-                let count = $(this).val();
-                $(this).siblings("#roomCountInput").val(count);
-                calculateTotal();
-            });
-
-            // Event for clicking the reserve button
-            reserveButton.click(function () {
-                $("#booking-form").submit();
-            });
+            // Calculate the total when room selection changes
+            roomSelect.on("change", calculateTotal);
 
             // Initial function calls
             calculateTotal();

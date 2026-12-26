@@ -1,10 +1,12 @@
 package edu.sabanciuniv.hotelbookingapp.service.impl;
 
+import edu.sabanciuniv.hotelbookingapp.exception.PriceChangedException;
 import edu.sabanciuniv.hotelbookingapp.model.*;
 import edu.sabanciuniv.hotelbookingapp.model.dto.AddressDTO;
 import edu.sabanciuniv.hotelbookingapp.model.dto.BookingDTO;
 import edu.sabanciuniv.hotelbookingapp.model.dto.BookingInitiationDTO;
 import edu.sabanciuniv.hotelbookingapp.model.dto.RoomSelectionDTO;
+import edu.sabanciuniv.hotelbookingapp.model.dto.StayQuoteDTO;
 import edu.sabanciuniv.hotelbookingapp.repository.BookingRepository;
 import edu.sabanciuniv.hotelbookingapp.service.*;
 import jakarta.persistence.EntityNotFoundException;
@@ -13,6 +15,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.List;
@@ -25,6 +28,7 @@ public class BookingServiceImpl implements BookingService {
 
     private final BookingRepository bookingRepository;
     private final AvailabilityService availabilityService;
+    private final PricingService pricingService;
     private final PaymentService paymentService;
     private final CustomerService customerService;
     private final HotelService hotelService;
@@ -49,12 +53,25 @@ public class BookingServiceImpl implements BookingService {
     @Override
     @Transactional
     public BookingDTO confirmBooking(BookingInitiationDTO bookingInitiationDTO, Long customerId) {
+        // Must be the first query of the transaction, and before the booking is saved (see AvailabilityService)
+        availabilityService.requireAvailable(bookingInitiationDTO.getHotelId(), bookingInitiationDTO.getCheckinDate(),
+                bookingInitiationDTO.getCheckoutDate(), bookingInitiationDTO.getRoomSelections());
+
+        StayQuoteDTO quote = pricingService.quote(bookingInitiationDTO.getHotelId(), bookingInitiationDTO.getCheckinDate(),
+                bookingInitiationDTO.getCheckoutDate(), bookingInitiationDTO.getRoomSelections());
+        if (quote.getLines().isEmpty()) {
+            throw new IllegalArgumentException("Select at least one room");
+        }
+        BigDecimal totalSeenByCustomer = bookingInitiationDTO.getTotalPrice();
+        if (totalSeenByCustomer == null || quote.getTotal().compareTo(totalSeenByCustomer) != 0) {
+            throw new PriceChangedException(quote);
+        }
+
         Booking savedBooking = this.saveBooking(bookingInitiationDTO, customerId);
         Payment savedPayment = paymentService.savePayment(bookingInitiationDTO, savedBooking);
         savedBooking.setPayment(savedPayment);
         bookingRepository.save(savedBooking);
-        availabilityService.updateAvailabilities(bookingInitiationDTO.getHotelId(), bookingInitiationDTO.getCheckinDate(),
-                bookingInitiationDTO.getCheckoutDate(), bookingInitiationDTO.getRoomSelections());
+        pricingService.saveNightPrices(savedBooking.getId(), quote);
         return mapBookingModelToBookingDto(savedBooking);
     }
 

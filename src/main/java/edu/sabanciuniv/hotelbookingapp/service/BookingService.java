@@ -10,6 +10,12 @@ public interface BookingService {
 
     Booking saveBooking(BookingInitiationDTO bookingInitiationDTO, Long customerId);
 
+    /**
+     * Saves the booking, its payment and the price of each night together, or nothing at all.
+     *
+     * @throws edu.sabanciuniv.hotelbookingapp.exception.RoomsUnavailableException if too few rooms are free
+     * @throws edu.sabanciuniv.hotelbookingapp.exception.PriceChangedException if the total is not the current price
+     */
     BookingDTO confirmBooking(BookingInitiationDTO bookingInitiationDTO, Long customerId);
 
     List<BookingDTO> findAllBookings();

@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{/layout/layout-main}">
+<head>
+    <title>Rooms and Availability</title>
+</head>
+<body>
+<th:block layout:fragment="content">
+    <div class="container">
+        <h2 class="mb-3" th:text="${hotel.name}">Hotel Name</h2>
+        <div th:if="${message}" class="alert alert-success" th:text="${message}"></div>
+        <div th:if="${errorMessage}" class="alert alert-danger" th:text="${errorMessage}"></div>
+
+        <!-- Monthly availability -->
+        <h4>Available rooms per night</h4>
+        <form method="get" th:action="@{/manager/hotels/{id}/rooms(id=${hotel.id})}"
+              class="d-flex flex-wrap align-items-center gap-2 mb-3">
+            <a class="btn btn-outline-secondary"
+               th:href="@{/manager/hotels/{id}/rooms(id=${hotel.id}, month=${availability.month.minusMonths(1)})}">Previous</a>
+            <label class="visually-hidden" for="month">Month</label>
+            <input class="form-control w-auto" id="month" name="month" type="month" placeholder="YYYY-MM"
+                   th:value="${availability.month}" required>
+            <button class="btn btn-primary" type="submit">Show</button>
+            <a class="btn btn-outline-secondary"
+               th:href="@{/manager/hotels/{id}/rooms(id=${hotel.id}, month=${availability.month.plusMonths(1)})}">Next</a>
+        </form>
+        <p th:if="${availability.rows.isEmpty()}">This hotel has no rooms yet.</p>
+        <div class="table-responsive mb-4" th:unless="${availability.rows.isEmpty()}">
+            <table class="table table-bordered table-sm text-center align-middle small" id="availability-table">
+                <thead>
+                <tr>
+                    <th class="text-start">Room Type</th>
+                    <th>Total</th>
+                    <th th:each="night : ${availability.nights}">
+                        <span class="fw-normal" th:text="${#temporals.format(night, 'EEEEE')}">M</span><br>
+                        <span th:text="${night.dayOfMonth}">1</span>
+                    </th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="row : ${availability.rows}">
+                    <th class="text-start" th:text="${row.roomType.displayName}">Room Type</th>
+                    <td th:text="${row.numberedRooms}">0</td>
+                    <td th:each="free : ${row.freeRooms}" th:text="${free}"
+                        th:classappend="${free == 0} ? 'table-danger' : (${free < row.numberedRooms} ? 'table-warning')">0</td>
+                </tr>
+                </tbody>
+            </table>
+            <p class="small text-muted">Yellow: some rooms are taken. Red: sold out.</p>
+        </div>
+
+        <div class="row">
+            <!-- Numbered rooms -->
+            <div class="col-md-7 mb-4">
+                <h4>Numbered rooms</h4>
+                <div class="mb-3" th:each="row : ${availability.rows}">
+                    <p class="mb-1 fw-bold" th:text="${row.roomType.displayName + ' (' + row.numberedRooms + ')'}">Room Type</p>
+                    <span class="badge text-bg-light border me-1 mb-1" th:each="unit : ${units}"
+                          th:if="${unit.roomType == row.roomType}" th:text="${unit.roomNumber}">101</span>
+                </div>
+            </div>
+            <!-- Add rooms -->
+            <div class="col-md-5">
+                <h4>Add rooms</h4>
+                <form method="post" th:action="@{/manager/hotels/{id}/rooms(id=${hotel.id})}">
+                    <div class="mb-3">
+                        <label class="form-label" for="roomType">Room type</label>
+                        <select class="form-select" id="roomType" name="roomType">
+                            <option th:each="type : ${roomTypes}" th:value="${type.name()}" th:text="${type.displayName}"
+                                    th:selected="${type == typedRoomType}"></option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="roomNumbers">Room numbers</label>
+                        <input class="form-control" id="roomNumbers" name="roomNumbers" type="text"
+                               th:value="${typedRoomNumbers}" aria-describedby="roomNumbersHelp" required>
+                        <div class="form-text" id="roomNumbersHelp">Separate several numbers with commas, for example 311, 312, 12A.</div>
+                    </div>
+                    <button class="btn btn-primary" type="submit">Add rooms</button>
+                    <a class="btn btn-secondary" th:href="@{/manager/hotels}">Back to My Hotels</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</th:block>
+</body>
+</html>
