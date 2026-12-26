@@ -27,6 +27,7 @@ public class HotelServiceImpl implements HotelService {
     private final HotelRepository hotelRepository;
     private final AddressService addressService;
     private final RoomService roomService;
+    private final RoomUnitService roomUnitService;
     private final UserService userService;
     private final HotelManagerService hotelManagerService;
 
@@ -56,6 +57,10 @@ public class HotelServiceImpl implements HotelService {
 
         List<Room> savedRooms = roomService.saveRooms(hotelRegistrationDTO.getRoomDTOs(), hotel);
         hotel.setRooms(savedRooms);
+
+        // The room counts on the form are the starting number of rooms
+        roomUnitService.createInitialUnits(hotel.getId(), hotelRegistrationDTO.getRoomDTOs().stream()
+                .collect(Collectors.toMap(RoomDTO::getRoomType, RoomDTO::getRoomCount)));
 
         Hotel savedHotel = hotelRepository.save(hotel);
         log.info("Successfully saved new hotel with ID: {}", hotel.getId());

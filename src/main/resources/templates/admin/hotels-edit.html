@@ -44,7 +44,7 @@
                                 <p class="text-danger" th:if="${#fields.hasErrors('addressDTO.country')}"
                                    th:errors="*{addressDTO.country}"></p>
                             </div>
-                            <th:block th:insert="~{fragment/room-type-fields :: fields}"></th:block>
+                            <th:block th:insert="~{fragment/room-type-fields :: fields(true)}"></th:block>
                             <div class="form-group mb-3">
                                 <button type="submit" class="btn btn-primary">Update Hotel</button>
                                 <a th:href="@{/admin/hotels}" class="btn btn-secondary">Cancel</a>

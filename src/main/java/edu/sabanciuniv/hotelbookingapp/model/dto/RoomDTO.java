@@ -2,6 +2,7 @@ package edu.sabanciuniv.hotelbookingapp.model.dto;
 
 import edu.sabanciuniv.hotelbookingapp.model.enums.RoomType;
 import jakarta.validation.constraints.AssertTrue;
+import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PositiveOrZero;
 import lombok.AllArgsConstructor;
@@ -23,6 +24,7 @@ public class RoomDTO {
 
     @NotNull(message = "Room count cannot be empty")
     @PositiveOrZero(message = "Room count must be 0 or more")
+    @Max(value = 1000, message = "Room count must be 1000 or less")
     private Integer roomCount;
 
     @NotNull(message = "Price cannot be empty")

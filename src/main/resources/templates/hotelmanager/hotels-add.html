@@ -43,7 +43,7 @@
                                 <p class="text-danger" th:if="${#fields.hasErrors('addressDTO.country')}"
                                    th:errors="*{addressDTO.country}"></p>
                             </div>
-                            <th:block th:insert="~{fragment/room-type-fields :: fields}"></th:block>
+                            <th:block th:insert="~{fragment/room-type-fields :: fields(false)}"></th:block>
                             <div class="form-group mb-3">
                                 <button type="submit" class="btn btn-primary">Add Hotel</button>
                             </div>

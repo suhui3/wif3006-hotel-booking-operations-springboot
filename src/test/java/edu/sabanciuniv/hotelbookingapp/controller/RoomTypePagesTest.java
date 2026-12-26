@@ -5,10 +5,12 @@ import edu.sabanciuniv.hotelbookingapp.model.Hotel;
 import edu.sabanciuniv.hotelbookingapp.model.Room;
 import edu.sabanciuniv.hotelbookingapp.model.dto.HotelAvailabilityDTO;
 import edu.sabanciuniv.hotelbookingapp.model.dto.RoomTypeAvailabilityDTO;
+import edu.sabanciuniv.hotelbookingapp.model.dto.RoomUnitDTO;
 import edu.sabanciuniv.hotelbookingapp.model.enums.RoomType;
 import edu.sabanciuniv.hotelbookingapp.repository.AvailabilityRepository;
 import edu.sabanciuniv.hotelbookingapp.repository.HotelRepository;
 import edu.sabanciuniv.hotelbookingapp.service.HotelSearchService;
+import edu.sabanciuniv.hotelbookingapp.service.RoomUnitService;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -60,6 +62,8 @@ class RoomTypePagesTest {
     @Autowired
     private HotelSearchService hotelSearchService;
     @Autowired
+    private RoomUnitService roomUnitService;
+    @Autowired
     private EntityManager entityManager;
 
     @Test
@@ -70,7 +74,8 @@ class RoomTypePagesTest {
                 .andExpect(content().string(containsString("Double Room Count:")))
                 .andExpect(content().string(containsString("Deluxe Room Count:")))
                 .andExpect(content().string(containsString("Suite Room Price ($):")))
-                .andExpect(content().string(containsString("name=\"roomDTOs[3].roomType\" value=\"SUITE\"")));
+                .andExpect(content().string(containsString("name=\"roomDTOs[3].roomType\" value=\"SUITE\"")))
+                .andExpect(content().string(not(containsString("readonly"))));
     }
 
     @Test
@@ -84,6 +89,8 @@ class RoomTypePagesTest {
         assertEquals(List.of(RoomType.SINGLE, RoomType.DOUBLE, RoomType.DELUXE, RoomType.SUITE), typesOf(hotel));
         assertEquals(4, hotel.getRoomTypes().get(3).getAvailableRooms());
         assertEquals(900, hotel.getRoomTypes().get(3).getPricePerNight());
+        assertEquals(List.of("401", "402", "403", "404"), roomUnitService.findUnits(hotel.getId()).stream()
+                .filter(unit -> unit.getRoomType() == RoomType.SUITE).map(RoomUnitDTO::getRoomNumber).toList());
 
         mockMvc.perform(get("/search-results").with(CUSTOMER).param("city", "Munich")
                         .param("checkinDate", checkin.toString()).param("checkoutDate", checkin.plusDays(2).toString()))
@@ -107,7 +114,8 @@ class RoomTypePagesTest {
 
         mockMvc.perform(get("/manager/hotels/edit/" + hotel.getId()).with(MANAGER))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("Deluxe Room Price ($):")));
+                .andExpect(content().string(containsString("Deluxe Room Price ($):")))
+                .andExpect(content().string(containsString("readonly")));
         mockMvc.perform(editHotel("/manager/hotels/edit/", hotel, "345.5").with(MANAGER))
                 .andExpect(redirectedUrl("/manager/hotels"));
 
@@ -120,11 +128,27 @@ class RoomTypePagesTest {
 
         mockMvc.perform(get("/admin/hotels/edit/" + hotel.getId()).with(ADMIN))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("Deluxe Room Price ($):")));
+                .andExpect(content().string(containsString("Deluxe Room Price ($):")))
+                .andExpect(content().string(containsString("readonly")));
         mockMvc.perform(editHotel("/admin/hotels/edit/", hotel, "355").with(ADMIN))
                 .andExpect(redirectedUrl("/admin/hotels?success"));
 
         assertEquals(355, room(seedHotel(), RoomType.DELUXE).getPricePerNight());
+    }
+
+    @Test
+    void editFormCannotChangeTheRoomCount() throws Exception {
+        Hotel hotel = seedHotel();
+        // A changed request, as if the read-only field had been edited in the browser
+        room(hotel, RoomType.DELUXE).setRoomCount(99);
+        MockHttpServletRequestBuilder request = editHotel("/manager/hotels/edit/", hotel, "340").with(MANAGER);
+        entityManager.clear();
+
+        mockMvc.perform(request).andExpect(redirectedUrl("/manager/hotels"));
+        entityManager.flush();
+        entityManager.clear();
+
+        assertEquals(10, room(seedHotel(), RoomType.DELUXE).getRoomCount());
     }
 
     @Test

@@ -4,6 +4,7 @@ import edu.sabanciuniv.hotelbookingapp.model.*;
 import edu.sabanciuniv.hotelbookingapp.model.enums.RoleType;
 import edu.sabanciuniv.hotelbookingapp.model.enums.RoomType;
 import edu.sabanciuniv.hotelbookingapp.repository.*;
+import edu.sabanciuniv.hotelbookingapp.service.RoomUnitService;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -14,6 +15,8 @@ import org.springframework.stereotype.Component;
 
 import java.time.LocalDate;
 import java.util.Arrays;
+import java.util.List;
+import java.util.stream.Collectors;
 
 @Component
 @RequiredArgsConstructor
@@ -29,6 +32,7 @@ public class TestDataInitializer implements CommandLineRunner {
     private final AddressRepository addressRepository;
     private final HotelRepository hotelRepository;
     private final AvailabilityRepository availabilityRepository;
+    private final RoomUnitService roomUnitService;
 
     @Override
     @Transactional
@@ -167,12 +171,11 @@ public class TestDataInitializer implements CommandLineRunner {
                 hotelBerlin2.getRooms().addAll(Arrays.asList(singleRoomBerlin2, doubleRoomBerlin2, deluxeRoomBerlin2, suiteRoomBerlin2));
                 hotelBerlin3.getRooms().addAll(Arrays.asList(singleRoomBerlin3, doubleRoomBerlin3, deluxeRoomBerlin3, suiteRoomBerlin3));
 
-                hotelRepository.save(hotelIst1);
-                hotelRepository.save(hotelIst2);
-                hotelRepository.save(hotelIst3);
-                hotelRepository.save(hotelBerlin1);
-                hotelRepository.save(hotelBerlin2);
-                hotelRepository.save(hotelBerlin3);
+                for (Hotel hotel : List.of(hotelIst1, hotelIst2, hotelIst3, hotelBerlin1, hotelBerlin2, hotelBerlin3)) {
+                    hotelRepository.save(hotel);
+                    roomUnitService.createInitialUnits(hotel.getId(), hotel.getRooms().stream()
+                            .collect(Collectors.toMap(Room::getRoomType, Room::getRoomCount)));
+                }
                 log.info("Hotel data persisted");
 
                 Availability av1Berlin1 = Availability.builder().hotel(hotelBerlin1)
