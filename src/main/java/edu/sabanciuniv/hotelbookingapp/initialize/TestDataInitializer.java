@@ -31,6 +31,7 @@ public class TestDataInitializer implements CommandLineRunner {
     private final AddressRepository addressRepository;
     private final HotelRepository hotelRepository;
     private final RoomUnitService roomUnitService;
+    private final RoomPricingDemoData roomPricingDemoData;
 
     @Override
     @Transactional
@@ -55,19 +56,23 @@ public class TestDataInitializer implements CommandLineRunner {
                 User user2 = User.builder().username("customer1@hotel.com").password(passwordEncoder.encode("1")).name("Kaya Alp").lastName("Koker").role(customerRole).build();
                 User user3 = User.builder().username("manager1@hotel.com").password(passwordEncoder.encode("1")).name("John").lastName("Doe").role(hotelManagerRole).build();
                 User user4 = User.builder().username("manager2@hotel.com").password(passwordEncoder.encode("1")).name("Max").lastName("Mustermann").role(hotelManagerRole).build();
+                User user5 = User.builder().username("customer2@hotel.com").password(passwordEncoder.encode("1")).name("Erika").lastName("Musterfrau").role(customerRole).build();
 
                 userRepository.save(user1);
                 userRepository.save(user2);
                 userRepository.save(user3);
                 userRepository.save(user4);
+                userRepository.save(user5);
 
                 Admin admin1 = Admin.builder().user(user1).build();
                 Customer c1 = Customer.builder().user(user2).build();
+                Customer c2 = Customer.builder().user(user5).build();
                 HotelManager hm1 = HotelManager.builder().user(user3).build();
                 HotelManager hm2 = HotelManager.builder().user(user4).build();
 
                 adminRepository.save(admin1);
                 customerRepository.save(c1);
+                customerRepository.save(c2);
                 hotelManagerRepository.save(hm1);
                 hotelManagerRepository.save(hm2);
                 log.info("User data persisted");
@@ -175,6 +180,9 @@ public class TestDataInitializer implements CommandLineRunner {
                             .collect(Collectors.toMap(Room::getRoomType, Room::getRoomCount)));
                 }
                 log.info("Hotel data persisted");
+
+                roomPricingDemoData.create(hm2, c2);
+                log.info("Module 2 demo data persisted");
             } else {
                 log.info("Test data persistence is not required");
             }

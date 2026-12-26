@@ -9,7 +9,33 @@
     <div class="container">
         <h2 class="mb-3" th:text="${hotel.name}">Hotel Name</h2>
         <div th:if="${message}" class="alert alert-success" th:text="${message}"></div>
-        <div th:if="${errorMessage}" class="alert alert-danger" th:text="${errorMessage}"></div>
+        <div th:if="${errorMessage}" class="alert alert-danger">
+            <span th:text="${errorMessage}"></span>
+            <!-- The bookings that need the room, when a block is rejected -->
+            <th:block th:if="${affectedBookings}">
+                <p class="mt-2 mb-1">Bookings on those nights:</p>
+                <table class="table table-sm mb-0" id="affected-bookings">
+                    <thead>
+                    <tr>
+                        <th>Confirmation</th>
+                        <th>Guest</th>
+                        <th>Check-in</th>
+                        <th>Check-out</th>
+                        <th>Rooms</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="booking : ${affectedBookings}">
+                        <td><a th:href="@{/manager/bookings/{id}(id=${booking.bookingId})}" th:text="${booking.confirmationNumber}">abc</a></td>
+                        <td th:text="${booking.customerName}">Guest</td>
+                        <td th:text="${booking.checkinDate}">2027-01-01</td>
+                        <td th:text="${booking.checkoutDate}">2027-01-02</td>
+                        <td th:text="${booking.roomCount}">1</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </th:block>
+        </div>
 
         <!-- Monthly availability -->
         <h4>Available rooms per night</h4>
@@ -46,7 +72,75 @@
                 </tr>
                 </tbody>
             </table>
-            <p class="small text-muted">Yellow: some rooms are taken. Red: sold out.</p>
+            <p class="small text-muted">Yellow: some rooms are booked or out of order. Red: no rooms left.</p>
+        </div>
+
+        <!-- Out-of-order rooms -->
+        <div class="row" th:unless="${units.isEmpty()}">
+            <div class="col-md-7 mb-4">
+                <h4>Out-of-order rooms</h4>
+                <p th:if="${blocks.isEmpty()}">No rooms are out of order.</p>
+                <div class="table-responsive" th:unless="${blocks.isEmpty()}">
+                    <table class="table table-sm align-middle" id="blocks-table">
+                        <thead>
+                        <tr>
+                            <th>Room</th>
+                            <th>Out of order from</th>
+                            <th>Back in service on</th>
+                            <th>Reason</th>
+                            <th></th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="block : ${blocks}">
+                            <td class="text-nowrap" th:text="${block.roomNumber + ' (' + block.roomType.displayName + ')'}">101 (Single)</td>
+                            <td class="text-nowrap" th:text="${block.startDate}">2027-01-01</td>
+                            <td class="text-nowrap" th:text="${block.endDate}">2027-01-02</td>
+                            <td class="text-break" th:text="${block.reason}">Reason</td>
+                            <td class="text-end">
+                                <form method="post" onsubmit="return confirm('Put this room back in service?');"
+                                      th:action="@{/manager/hotels/{id}/rooms/blocks/{blockId}/remove(id=${hotel.id}, blockId=${block.id})}">
+                                    <button class="btn btn-outline-danger btn-sm text-nowrap" type="submit"
+                                            th:text="${block.startDate.isBefore(today)} ? 'End today' : 'Remove'">Remove</button>
+                                </form>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="col-md-5 mb-4">
+                <h4>Block a room</h4>
+                <form method="post" th:action="@{/manager/hotels/{id}/rooms/blocks(id=${hotel.id})}">
+                    <div class="mb-3">
+                        <label class="form-label" for="unitId">Room</label>
+                        <select class="form-select" id="unitId" name="unitId" required>
+                            <option value="">Choose a room</option>
+                            <option th:each="unit : ${units}" th:value="${unit.id}"
+                                    th:text="${unit.roomNumber + ' (' + unit.roomType.displayName + ')'}"
+                                    th:selected="${unit.id == typedBlock?.unitId}"></option>
+                        </select>
+                    </div>
+                    <div class="row">
+                        <div class="col-sm-6 mb-3">
+                            <label class="form-label" for="startDate">Out of order from</label>
+                            <input class="form-control" id="startDate" name="startDate" type="date" max="9999-12-31" required
+                                   th:min="${today}" th:value="${typedBlock?.startDate}">
+                        </div>
+                        <div class="col-sm-6 mb-3">
+                            <label class="form-label" for="endDate">Back in service on</label>
+                            <input class="form-control" id="endDate" name="endDate" type="date" max="9999-12-31" required
+                                   th:min="${today.plusDays(1)}" th:value="${typedBlock?.endDate}">
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="reason">Reason</label>
+                        <input class="form-control" id="reason" name="reason" type="text" maxlength="200" required
+                               placeholder="For example: water leak" th:value="${typedBlock?.reason}">
+                    </div>
+                    <button class="btn btn-primary" type="submit">Block room</button>
+                </form>
+            </div>
         </div>
 
         <div class="row">

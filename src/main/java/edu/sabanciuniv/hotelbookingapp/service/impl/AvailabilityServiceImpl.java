@@ -1,11 +1,13 @@
 package edu.sabanciuniv.hotelbookingapp.service.impl;
 
 import edu.sabanciuniv.hotelbookingapp.domain.AvailabilityCalculator;
+import edu.sabanciuniv.hotelbookingapp.domain.OutOfOrderRules;
 import edu.sabanciuniv.hotelbookingapp.exception.RoomsUnavailableException;
 import edu.sabanciuniv.hotelbookingapp.model.dto.MonthlyAvailabilityDTO;
 import edu.sabanciuniv.hotelbookingapp.model.dto.RoomSelectionDTO;
 import edu.sabanciuniv.hotelbookingapp.model.enums.RoomType;
 import edu.sabanciuniv.hotelbookingapp.repository.HotelRepository;
+import edu.sabanciuniv.hotelbookingapp.repository.OutOfOrderBlockRepository;
 import edu.sabanciuniv.hotelbookingapp.repository.RoomUnitRepository;
 import edu.sabanciuniv.hotelbookingapp.service.AvailabilityService;
 import edu.sabanciuniv.hotelbookingapp.service.BookingQueryService;
@@ -30,9 +32,11 @@ public class AvailabilityServiceImpl implements AvailabilityService {
 
     private final HotelRepository hotelRepository;
     private final RoomUnitRepository roomUnitRepository;
+    private final OutOfOrderBlockRepository outOfOrderBlockRepository;
     private final BookingQueryService bookingQueryService;
 
     private final AvailabilityCalculator availabilityCalculator = new AvailabilityCalculator();
+    private final OutOfOrderRules outOfOrderRules = new OutOfOrderRules();
 
     @Override
     public int availableUnits(Long hotelId, RoomType roomType, LocalDate night) {
@@ -44,9 +48,13 @@ public class AvailabilityServiceImpl implements AvailabilityService {
         if (!checkoutDate.isAfter(checkinDate)) {
             throw new IllegalArgumentException("Check-out date must be after check-in date");
         }
+        return availabilityCalculator.freeRoomsForStay(freeRoomsPerNight(hotelId, roomType, checkinDate, checkoutDate));
+    }
+
+    @Override
+    public Map<LocalDate, Integer> freeRoomsPerNight(Long hotelId, RoomType roomType, LocalDate from, LocalDate to) {
         int numberedRooms = roomUnitRepository.countByHotel_IdAndRoomType(hotelId, roomType);
-        return availabilityCalculator.freeRoomsForStay(
-                freeRoomsPerNight(hotelId, roomType, numberedRooms, checkinDate, checkoutDate));
+        return freeRoomsPerNight(hotelId, roomType, numberedRooms, from, to);
     }
 
     @Override
@@ -93,8 +101,8 @@ public class AvailabilityServiceImpl implements AvailabilityService {
     }
 
     private Map<LocalDate, Integer> freeRoomsPerNight(Long hotelId, RoomType roomType, int numberedRooms, LocalDate from, LocalDate to) {
-        // UC-08 will add the out-of-order rooms here
-        return availabilityCalculator.freeRoomsPerNight(numberedRooms, Map.of(),
+        return availabilityCalculator.freeRoomsPerNight(numberedRooms,
+                outOfOrderRules.outOfOrderPerNight(outOfOrderBlockRepository.findOverlappingBlocks(hotelId, roomType, from, to), from, to),
                 bookingQueryService.bookedRoomsPerNight(hotelId, roomType, from, to));
     }
 

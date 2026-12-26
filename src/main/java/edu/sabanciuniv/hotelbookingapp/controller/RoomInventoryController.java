@@ -1,14 +1,18 @@
 package edu.sabanciuniv.hotelbookingapp.controller;
 
+import edu.sabanciuniv.hotelbookingapp.exception.RoomNeededForBookingsException;
+import edu.sabanciuniv.hotelbookingapp.model.dto.OutOfOrderBlockDTO;
 import edu.sabanciuniv.hotelbookingapp.model.dto.RoomUnitDTO;
 import edu.sabanciuniv.hotelbookingapp.model.enums.RoomType;
 import edu.sabanciuniv.hotelbookingapp.service.AvailabilityService;
 import edu.sabanciuniv.hotelbookingapp.service.HotelService;
+import edu.sabanciuniv.hotelbookingapp.service.OutOfOrderService;
 import edu.sabanciuniv.hotelbookingapp.service.RoomUnitService;
 import edu.sabanciuniv.hotelbookingapp.service.UserService;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -20,12 +24,13 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.security.Principal;
 import java.time.DateTimeException;
+import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.Arrays;
 import java.util.List;
 
 /**
- * UC-06 for the Hotel Manager: monthly availability and the numbered rooms of one hotel.
+ * UC-06 and UC-08 for the Hotel Manager: monthly availability, numbered rooms and out-of-order rooms of one hotel.
  */
 @Controller
 @RequestMapping("/manager/hotels/{hotelId}/rooms")
@@ -35,6 +40,7 @@ public class RoomInventoryController {
 
     private final AvailabilityService availabilityService;
     private final RoomUnitService roomUnitService;
+    private final OutOfOrderService outOfOrderService;
     private final HotelService hotelService;
     private final UserService userService;
 
@@ -49,6 +55,8 @@ public class RoomInventoryController {
             model.addAttribute("hotel", hotelService.findHotelByIdAndManagerId(hotelId, managerId));
             model.addAttribute("units", roomUnitService.findUnits(hotelId));
             model.addAttribute("roomTypes", RoomType.values());
+            model.addAttribute("blocks", outOfOrderService.findCurrentAndLaterBlocks(hotelId, managerId));
+            model.addAttribute("today", LocalDate.now());
             return "hotelmanager/rooms";
         } catch (DateTimeException e) {
             redirectAttributes.addFlashAttribute("errorMessage", "Enter the month as YYYY-MM, for example 2027-01");
@@ -71,6 +79,46 @@ public class RoomInventoryController {
             redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
             redirectAttributes.addFlashAttribute("typedRoomType", roomType);
             redirectAttributes.addFlashAttribute("typedRoomNumbers", roomNumbers);
+        } catch (EntityNotFoundException e) {
+            return redirectToHotels(hotelId, redirectAttributes);
+        }
+        return "redirect:/manager/hotels/{hotelId}/rooms";
+    }
+
+    @PostMapping("/blocks")
+    public String blockRoom(@PathVariable Long hotelId, @RequestParam Long unitId,
+                            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
+                            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate,
+                            @RequestParam String reason, Principal principal, RedirectAttributes redirectAttributes) {
+        try {
+            OutOfOrderBlockDTO block = outOfOrderService.blockRoom(hotelId, getManagerId(principal), unitId, startDate, endDate, reason);
+            redirectAttributes.addFlashAttribute("message", "Room " + block.getRoomNumber() + " is out of order from "
+                    + block.getStartDate() + " and back in service on " + block.getEndDate());
+            // Show the month in which the availability changed
+            redirectAttributes.addAttribute("month", YearMonth.from(block.getStartDate()).toString());
+        } catch (IllegalArgumentException | RoomNeededForBookingsException e) {
+            redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
+            if (e instanceof RoomNeededForBookingsException clash) {
+                redirectAttributes.addFlashAttribute("affectedBookings", clash.getAffectedBookings());
+                redirectAttributes.addAttribute("month", YearMonth.from(startDate).toString());
+            }
+            // Keep what was typed, so the manager can correct it
+            redirectAttributes.addFlashAttribute("typedBlock", OutOfOrderBlockDTO.builder()
+                    .unitId(unitId).startDate(startDate).endDate(endDate).reason(reason).build());
+        } catch (EntityNotFoundException e) {
+            return redirectToHotels(hotelId, redirectAttributes);
+        }
+        return "redirect:/manager/hotels/{hotelId}/rooms";
+    }
+
+    @PostMapping("/blocks/{blockId}/remove")
+    public String removeBlock(@PathVariable Long hotelId, @PathVariable Long blockId,
+                              Principal principal, RedirectAttributes redirectAttributes) {
+        try {
+            outOfOrderService.removeBlock(hotelId, getManagerId(principal), blockId);
+            redirectAttributes.addFlashAttribute("message", "The room is back in service");
+        } catch (IllegalArgumentException e) {
+            redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
         } catch (EntityNotFoundException e) {
             return redirectToHotels(hotelId, redirectAttributes);
         }

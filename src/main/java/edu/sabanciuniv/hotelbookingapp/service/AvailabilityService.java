@@ -7,6 +7,7 @@ import edu.sabanciuniv.hotelbookingapp.model.enums.RoomType;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Calculates free rooms as numbered rooms - out of order - booked. Nothing is stored,
@@ -25,6 +26,11 @@ public interface AvailabilityService {
      * @throws IllegalArgumentException if the check-out date is not after the check-in date
      */
     int availableForStay(Long hotelId, RoomType roomType, LocalDate checkinDate, LocalDate checkoutDate);
+
+    /**
+     * Free rooms of a type on every night from "from" up to, but not including, "to", in date order.
+     */
+    Map<LocalDate, Integer> freeRoomsPerNight(Long hotelId, RoomType roomType, LocalDate from, LocalDate to);
 
     /**
      * Free rooms for each night of a month, for the hotel's manager.
