@@ -19,7 +19,7 @@ The project is built twice: first in Spring Boot, then as OSGi bundles.
 
 ## Proposed Modifications
 
-These are **planned** and not all built yet. **Modified** changes an existing feature; **New** adds one.
+These are **planned**. Module 2 is built, except the check-in rule marked below; the others are not all built yet. **Modified** changes an existing feature; **New** adds one.
 
 ### Module 1: Guest Accounts & Loyalty
 
@@ -33,7 +33,7 @@ These are **planned** and not all built yet. **Modified** changes an existing fe
 
 - **Modified:** numbered rooms, with availability calculated per night as total rooms minus out-of-order rooms minus booked rooms.
 - **Modified:** dynamic pricing (peak-season rate, weekend surcharge, long-stay discount for 7 or more nights) with a per-night price breakdown.
-- **New:** block a room as out of order for a date range, rejecting blocks that clash with existing bookings.
+- **New:** block a room as out of order for a date range, rejecting blocks that clash with existing bookings. (Rejecting a room with a checked-in guest needs Module 4.)
 - **New:** suggest a higher room type, with the price difference, when the requested type is sold out.
 - **New:** monthly occupancy report with occupancy rate, average daily rate (ADR) and revenue per available room (RevPAR).
 
@@ -125,14 +125,27 @@ Windows (PowerShell, with `JAVA_HOME` pointing to JDK 17):
 
 ### 4. Open the application
 
-Go to http://localhost:8081 and log in with one of these test accounts (password `1`):
+Go to http://localhost:8080 and log in with one of these test accounts (password `1`):
 
 | Role | Email |
 |---|---|
 | Admin | `admin@hotel.com` |
 | Customer | `customer1@hotel.com` |
+| Customer with demo bookings | `customer2@hotel.com` |
 | Hotel manager (Istanbul hotels) | `manager1@hotel.com` |
 | Hotel manager (Berlin hotels) | `manager2@hotel.com` |
+
+### 5. Demo data for Module 2
+
+Log in as `manager2@hotel.com` and use **Camel Boutique Hotel Berlin**, a small hotel made for the demo. "Next month" and "last month" are counted from the day the database was created, so reset the database shortly before a demo.
+
+| When | What is there | Shows |
+|---|---|---|
+| Always | 20% weekend surcharge, 10% long-stay discount | UC-07 |
+| 10th to 13th of next month | Single rooms sold out, room 201 out of order, 2 double rooms left | UC-06, UC-08, UC-09 |
+| 16th to 18th of next month | Both deluxe rooms booked, so blocking room 301 or 302 is rejected | UC-08 |
+| 18th to 24th of next month | Peak season, +30% | UC-07 |
+| Last month and next month | Bookings with stored night prices | UC-10 |
 
 ## Team Rules
 

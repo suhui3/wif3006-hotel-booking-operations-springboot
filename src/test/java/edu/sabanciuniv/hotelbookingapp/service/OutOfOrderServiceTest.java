@@ -64,11 +64,13 @@ class OutOfOrderServiceTest {
 
     private Hotel hotel;
     private Long managerId;
+    private long seedBlocks;
 
     @BeforeEach
     void findSeedHotel() {
         hotel = hotelRepository.findByName("Hotel Adlon Kempinski Berlin").orElseThrow();
         managerId = hotel.getHotelManager().getId();
+        seedBlocks = outOfOrderBlockRepository.count();
     }
 
     @Test
@@ -111,7 +113,7 @@ class OutOfOrderServiceTest {
                 e.getAffectedBookings().stream().map(BookingSummaryDTO::getBookingId).toList());
         assertEquals("Room 401 cannot be blocked. No Suite room is free on 1 of these nights, the first is "
                 + start.plusDays(5) + ".", e.getMessage());
-        assertEquals(0, outOfOrderBlockRepository.count());
+        assertEquals(0, newBlocks());
     }
 
     @Test
@@ -131,7 +133,7 @@ class OutOfOrderServiceTest {
 
         assertThrows(IllegalArgumentException.class, () -> block("401", start.plusDays(2), start.plusDays(5)));
         block("401", start.plusDays(3), start.plusDays(5));
-        assertEquals(2, outOfOrderBlockRepository.count());
+        assertEquals(2, newBlocks());
     }
 
     @Test
@@ -142,7 +144,7 @@ class OutOfOrderServiceTest {
         remove(later.getId());
         remove(fromToday.getId());
 
-        assertEquals(0, outOfOrderBlockRepository.count());
+        assertEquals(0, newBlocks());
         assertEquals(3, freeSuites(start));
         assertEquals(3, freeSuites(today));
     }
@@ -158,7 +160,7 @@ class OutOfOrderServiceTest {
         assertEquals(List.of(), outOfOrderService.findCurrentAndLaterBlocks(hotel.getId(), managerId));
         // Once ended, it cannot be removed again
         assertThrows(IllegalArgumentException.class, () -> remove(started.getId()));
-        assertEquals(1, outOfOrderBlockRepository.count());
+        assertEquals(1, newBlocks());
     }
 
     @Test
@@ -195,7 +197,7 @@ class OutOfOrderServiceTest {
         assertThrows(IllegalArgumentException.class, () -> outOfOrderService.blockRoom(
                 other.getId(), otherManagerId, unitId("402"), start, start.plusDays(1), "Paint"));
         assertThrows(IllegalArgumentException.class, () -> outOfOrderService.removeBlock(other.getId(), otherManagerId, block.getId()));
-        assertEquals(1, outOfOrderBlockRepository.count());
+        assertEquals(1, newBlocks());
     }
 
     @Test
@@ -207,7 +209,12 @@ class OutOfOrderServiceTest {
         hotelRepository.deleteById(hotel.getId());
         hotelRepository.flush();
 
-        assertEquals(0, outOfOrderBlockRepository.count());
+        assertEquals(0, newBlocks());
+    }
+
+    // Without the blocks of the demo data
+    private long newBlocks() {
+        return outOfOrderBlockRepository.count() - seedBlocks;
     }
 
     private int freeSuites(LocalDate night) {

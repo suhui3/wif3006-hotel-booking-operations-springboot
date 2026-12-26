@@ -52,12 +52,17 @@ class PricingServiceTest {
 
     private Long hotelId;
     private Long managerId;
+    // The demo data has pricing rules for another hotel
+    private long seedPolicies;
+    private long seedSeasons;
 
     @BeforeEach
     void findSeedHotel() {
         Hotel hotel = hotelRepository.findByName("Hotel Adlon Kempinski Berlin").orElseThrow();
         hotelId = hotel.getId();
         managerId = hotel.getHotelManager().getId();
+        seedPolicies = pricingPolicyRepository.count();
+        seedSeasons = peakSeasonRepository.count();
     }
 
     @Test
@@ -109,8 +114,8 @@ class PricingServiceTest {
         assertEquals(0, saved.getWeekendSurchargePercent().compareTo(new BigDecimal("15")));
         assertEquals(0, saved.getLongStayDiscountPercent().signum());
         assertEquals(List.of("Easter", "Summer"), saved.getPeakSeasons().stream().map(PeakSeasonDTO::getName).toList());
-        assertEquals(1, pricingPolicyRepository.count());
-        assertEquals(2, peakSeasonRepository.count());
+        assertEquals(1, pricingPolicyRepository.count() - seedPolicies);
+        assertEquals(2, peakSeasonRepository.count() - seedSeasons);
     }
 
     @Test
@@ -130,7 +135,7 @@ class PricingServiceTest {
         Long otherManagerId = hotelRepository.findByName("Four Seasons Hotel Istanbul").orElseThrow().getHotelManager().getId();
 
         assertThrows(EntityNotFoundException.class, () -> pricingSettingsService.saveSettings(hotelId, otherManagerId, exampleSettings()));
-        assertEquals(0, pricingPolicyRepository.count());
+        assertEquals(0, pricingPolicyRepository.count() - seedPolicies);
     }
 
     @Test
@@ -151,8 +156,8 @@ class PricingServiceTest {
         hotelRepository.deleteById(hotelId);
         hotelRepository.flush();
 
-        assertEquals(0, pricingPolicyRepository.count());
-        assertEquals(0, peakSeasonRepository.count());
+        assertEquals(0, pricingPolicyRepository.count() - seedPolicies);
+        assertEquals(0, peakSeasonRepository.count() - seedSeasons);
     }
 
     private StayQuoteDTO quote(RoomSelectionDTO... selections) {

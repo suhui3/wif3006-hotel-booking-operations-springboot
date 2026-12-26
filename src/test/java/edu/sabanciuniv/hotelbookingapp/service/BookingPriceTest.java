@@ -132,6 +132,7 @@ class BookingPriceTest {
     void nothingIsSavedWhenTheLastStepFails() {
         long bookings = bookingRepository.count();
         long payments = paymentRepository.count();
+        long nightPrices = bookingNightPriceRepository.count();
         BigDecimal total = quote().getTotal();
         // Set up on the object behind the transaction proxy, which would reject a call without a transaction
         PricingService spy = AopTestUtils.getTargetObject(pricingService);
@@ -141,7 +142,7 @@ class BookingPriceTest {
 
         assertEquals(bookings, bookingRepository.count());
         assertEquals(payments, paymentRepository.count());
-        assertEquals(0, bookingNightPriceRepository.count());
+        assertEquals(nightPrices, bookingNightPriceRepository.count());
     }
 
     private StayQuoteDTO quote() {
