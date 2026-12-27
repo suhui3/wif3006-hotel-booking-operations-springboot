@@ -1,6 +1,7 @@
 package edu.sabanciuniv.hotelbookingapp.service;
 
 import edu.sabanciuniv.hotelbookingapp.model.dto.BookingSummaryDTO;
+import edu.sabanciuniv.hotelbookingapp.model.enums.BookingStatus;
 import edu.sabanciuniv.hotelbookingapp.model.enums.RoomType;
 
 import java.time.LocalDate;
@@ -27,5 +28,7 @@ public interface BookingQueryService {
      * Whether a guest is checked in to this numbered room now. After check-out the room is no longer occupied.
      */
     boolean isRoomOccupied(Long roomUnitId);
+
+    boolean isBookingInStatus(Long bookingId, Long customerId, BookingStatus status);
 
 }

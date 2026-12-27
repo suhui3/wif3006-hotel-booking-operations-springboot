@@ -7,6 +7,7 @@ import edu.sabanciuniv.hotelbookingapp.model.dto.BookingDTO;
 import edu.sabanciuniv.hotelbookingapp.model.dto.BookingInitiationDTO;
 import edu.sabanciuniv.hotelbookingapp.model.dto.RoomSelectionDTO;
 import edu.sabanciuniv.hotelbookingapp.model.dto.StayQuoteDTO;
+import edu.sabanciuniv.hotelbookingapp.model.enums.PaymentStatus;
 import edu.sabanciuniv.hotelbookingapp.repository.BookingRepository;
 import edu.sabanciuniv.hotelbookingapp.service.*;
 import jakarta.persistence.EntityNotFoundException;
@@ -32,6 +33,7 @@ public class BookingServiceImpl implements BookingService {
     private final PaymentService paymentService;
     private final CustomerService customerService;
     private final HotelService hotelService;
+    private final LoyaltyService loyaltyService;
 
 
     @Override
@@ -52,7 +54,13 @@ public class BookingServiceImpl implements BookingService {
 
     @Override
     @Transactional
-    public BookingDTO confirmBooking(BookingInitiationDTO bookingInitiationDTO, Long customerId) {
+    public BookingDTO confirmBooking(BookingInitiationDTO bookingInitiationDTO, Long userId) {
+        return confirmBooking(bookingInitiationDTO, userId, 0);
+    }
+
+    @Override
+    @Transactional
+    public BookingDTO confirmBooking(BookingInitiationDTO bookingInitiationDTO, Long userId, long points) {
         // Must be the first query of the transaction, and before the booking is saved (see AvailabilityService)
         availabilityService.requireAvailable(bookingInitiationDTO.getHotelId(), bookingInitiationDTO.getCheckinDate(),
                 bookingInitiationDTO.getCheckoutDate(), bookingInitiationDTO.getRoomSelections());
@@ -67,11 +75,20 @@ public class BookingServiceImpl implements BookingService {
             throw new PriceChangedException(quote);
         }
 
-        Booking savedBooking = this.saveBooking(bookingInitiationDTO, customerId);
-        Payment savedPayment = paymentService.savePayment(bookingInitiationDTO, savedBooking);
+        Booking savedBooking = this.saveBooking(bookingInitiationDTO, userId);
+        Long customerId = savedBooking.getCustomer().getId();
+        BigDecimal discount = points == 0 ? BigDecimal.ZERO
+                : loyaltyService.previewDiscount(customerId, points, quote.getTotal());
+        Payment savedPayment = paymentService.savePayment(bookingInitiationDTO, savedBooking, discount);
+        if (savedPayment.getPaymentStatus() != PaymentStatus.COMPLETED) {
+            throw new IllegalStateException("The simulated payment was declined.");
+        }
         savedBooking.setPayment(savedPayment);
         bookingRepository.save(savedBooking);
         pricingService.saveNightPrices(savedBooking.getId(), quote);
+        if (points != 0) {
+            loyaltyService.redeem(customerId, savedBooking.getId(), points, quote.getTotal());
+        }
         return mapBookingModelToBookingDto(savedBooking);
     }
 
@@ -158,6 +175,7 @@ public class BookingServiceImpl implements BookingService {
                 .checkoutDate(booking.getCheckoutDate())
                 .roomSelections(roomSelections)
                 .totalPrice(booking.getPayment().getTotalPrice())
+                .discountAmount(booking.getPayment().getDiscountAmount())
                 .hotelName(booking.getHotel().getName())
                 .hotelAddress(addressDto)
                 .customerName(customerUser.getName() + " " + customerUser.getLastName())

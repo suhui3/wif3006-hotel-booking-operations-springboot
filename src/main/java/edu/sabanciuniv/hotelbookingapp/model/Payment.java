@@ -5,6 +5,7 @@ import edu.sabanciuniv.hotelbookingapp.model.enums.PaymentMethod;
 import edu.sabanciuniv.hotelbookingapp.model.enums.PaymentStatus;
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.CreationTimestamp;
 
 import java.math.BigDecimal;
@@ -36,6 +37,11 @@ public class Payment {
 
     @Column(nullable = false)
     private BigDecimal totalPrice;
+
+    @Builder.Default
+    @Column(nullable = false, precision = 19, scale = 2)
+    @ColumnDefault("0")
+    private BigDecimal discountAmount = BigDecimal.ZERO;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)

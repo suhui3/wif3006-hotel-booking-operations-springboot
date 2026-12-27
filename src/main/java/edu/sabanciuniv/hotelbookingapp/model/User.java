@@ -2,6 +2,7 @@ package edu.sabanciuniv.hotelbookingapp.model;
 
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.CreationTimestamp;
 
 import java.time.LocalDateTime;
@@ -24,6 +25,13 @@ public class User {
 
     @Column(nullable = false)
     private String password;
+
+    @Builder.Default
+    @ColumnDefault("true")
+    @Column(nullable = false)
+    private boolean active = true;
+
+    private LocalDateTime deactivatedAt;
 
     @CreationTimestamp
     private LocalDateTime createdDate;

@@ -125,13 +125,14 @@ Windows (PowerShell, with `JAVA_HOME` pointing to JDK 17):
 
 ### 4. Open the application
 
-Go to http://localhost:8080 and log in with one of these test accounts (password `1`):
+Go to http://localhost:8080 and log in with one of these test accounts. The password is `1` except for `loyalty@hotel.com`, which uses `demo123`.
 
 | Role | Email |
 |---|---|
 | Admin | `admin@hotel.com` |
 | Customer | `customer1@hotel.com` |
 | Customer with demo bookings | `customer2@hotel.com` |
+| Silver customer with 500 points | `loyalty@hotel.com` |
 | Hotel manager (Istanbul hotels) | `manager1@hotel.com` |
 | Hotel manager (Berlin hotels) | `manager2@hotel.com` |
 | Hotel staff (Camel Boutique Hotel Berlin) | `staff1@hotel.com`, `staff2@hotel.com` |
@@ -160,7 +161,8 @@ Log in as `staff1@hotel.com` or `staff2@hotel.com`. Both work at **Camel Boutiqu
 
 ## Team Rules
 
-- After pulling changes to models, enums or seed data, reset your database. **This deletes your local data:** run `docker rm -f hotel-mysql`, then create it again (step 2).
+- After pulling changes to models, enums or seed data, check the PR for any database reset requirements. Module 1 upgrades existing schemas in place. Use a fresh database if you want the new loyalty demo account, which is seeded only on first startup.
+- To reset a disposable demo database, run `docker rm -f hotel-mysql` and create it again using step 2. This deletes your local database.
 - Put any data needed for testing or the demo in `TestDataInitializer`, not only in your own database.
 - Don't commit personal settings in `application.properties`. If your password or port differs, use the `SPRING_DATASOURCE_PASSWORD` or `SPRING_DATASOURCE_URL` environment variables.
 - Follow the "Proposed Design Spring Boot" tab in the team's project document.

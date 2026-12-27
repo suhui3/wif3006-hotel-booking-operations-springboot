@@ -64,12 +64,38 @@
                         </div>
                         <h4><strong>Total Price:</strong></h4>
                         <h4 th:utext="'$ ' + ${#numbers.formatDecimal(bookingInitiationDTO.totalPrice, 1, 'COMMA', 2, 'POINT')}">$0.00</h4>
+                        <hr>
+                        <h5>Loyalty points</h5>
+                        <p class="mb-1">
+                            Available <strong th:text="${loyaltyBalance}"></strong> points.
+                            Maximum for this booking <strong th:text="${maxRedeemablePoints}"></strong> points.
+                        </p>
+                        <p class="form-text">Each 100 points saves USD 5, up to 20% of the booking total.</p>
+                        <div class="row g-2 align-items-center mb-3" th:if="${maxRedeemablePoints > 0}">
+                            <label for="loyaltyPoints" class="col-auto col-form-label">Points to redeem</label>
+                            <div class="col-auto">
+                                <input id="loyaltyPoints" class="form-control" type="number" name="points" form="paymentForm"
+                                       min="0" step="100" th:max="${maxRedeemablePoints}" th:value="${selectedPoints}" required>
+                            </div>
+                            <div class="col-auto">
+                                <button type="submit" class="btn btn-outline-primary" form="paymentForm"
+                                        name="preview" value="true" formnovalidate>Preview discount</button>
+                                <a th:if="${selectedPoints > 0}" class="btn btn-link" th:href="@{/booking/payment}">Remove discount</a>
+                            </div>
+                        </div>
+                        <p th:if="${selectedPoints > 0}">
+                            Loyalty discount <strong th:text="'$ ' + ${#numbers.formatDecimal(loyaltyDiscount, 1, 'COMMA', 2, 'POINT')}"></strong>
+                        </p>
+                        <p class="mb-0">
+                            Amount payable <strong th:text="'$ ' + ${#numbers.formatDecimal(amountPayable, 1, 'COMMA', 2, 'POINT')}"></strong>
+                        </p>
                     </div>
                 </div>
                 <!-- Payment Form -->
                 <div class="card mb-2">
                     <div class="card-body">
-                        <form action="/booking/payment" method="post" th:object="${paymentCardDTO}">
+                        <form id="paymentForm" th:action="@{/booking/payment}" method="post" th:object="${paymentCardDTO}">
+                            <input type="hidden" name="previewedPoints" th:value="${selectedPoints}">
                             <div class="form-group mb-3">
                                 <label class="form-label" for="cardholderName">Cardholder Name</label>
                                 <input class="form-control" id="cardholderName" type="text" th:field="*{cardholderName}"

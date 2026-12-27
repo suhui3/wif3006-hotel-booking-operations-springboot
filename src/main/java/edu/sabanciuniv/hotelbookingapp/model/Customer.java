@@ -1,7 +1,9 @@
 package edu.sabanciuniv.hotelbookingapp.model;
 
+import edu.sabanciuniv.hotelbookingapp.model.enums.LoyaltyTier;
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.ColumnDefault;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -22,6 +24,20 @@ public class Customer {
     @OneToOne(cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     @JoinColumn(nullable = false)
     private User user;
+
+    @Column(nullable = false)
+    @ColumnDefault("0")
+    private long loyaltyPoints;
+
+    @Column(nullable = false)
+    @ColumnDefault("0")
+    private long lifetimePoints;
+
+    @Builder.Default
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    @ColumnDefault("'STANDARD'")
+    private LoyaltyTier loyaltyTier = LoyaltyTier.STANDARD;
 
     @OneToMany(mappedBy = "customer")
     private List<Booking> bookingList = new ArrayList<>();
