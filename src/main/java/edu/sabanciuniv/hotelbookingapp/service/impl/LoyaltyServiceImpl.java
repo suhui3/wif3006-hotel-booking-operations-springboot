@@ -10,6 +10,7 @@ import edu.sabanciuniv.hotelbookingapp.model.enums.LoyaltyTier;
 import edu.sabanciuniv.hotelbookingapp.model.enums.LoyaltyTransactionType;
 import edu.sabanciuniv.hotelbookingapp.repository.CustomerRepository;
 import edu.sabanciuniv.hotelbookingapp.repository.LoyaltyTransactionRepository;
+import edu.sabanciuniv.hotelbookingapp.service.BookingQueryService;
 import edu.sabanciuniv.hotelbookingapp.service.LoyaltyService;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityNotFoundException;
@@ -26,6 +27,7 @@ import static edu.sabanciuniv.hotelbookingapp.model.enums.LoyaltyTransactionType
 public class LoyaltyServiceImpl implements LoyaltyService {
     private final CustomerRepository customers;
     private final LoyaltyTransactionRepository transactions;
+    private final BookingQueryService bookingQueryService;
     private final EntityManager entityManager;
 
     @Override
@@ -44,7 +46,7 @@ public class LoyaltyServiceImpl implements LoyaltyService {
     @Transactional
     public void awardForStay(Long customerId, Long bookingId, long nightsStayed) {
         long points = LoyaltyRules.pointsForStay(nightsStayed);
-        if (!transactions.hasBookingInStatus(bookingId, customerId, BookingStatus.CHECKED_OUT)) {
+        if (!bookingQueryService.isBookingInStatus(bookingId, customerId, BookingStatus.CHECKED_OUT)) {
             throw new IllegalArgumentException("A completed stay for this customer is required.");
         }
         Customer customer = lockCustomer(customerId);
@@ -66,7 +68,7 @@ public class LoyaltyServiceImpl implements LoyaltyService {
         if (points == 0) {
             return BigDecimal.ZERO;
         }
-        if (!transactions.hasBookingInStatus(bookingId, customerId, BookingStatus.CONFIRMED)) {
+        if (!bookingQueryService.isBookingInStatus(bookingId, customerId, BookingStatus.CONFIRMED)) {
             throw new InvalidRedemptionException("A confirmed booking for this customer is required.");
         }
         Customer customer = lockCustomer(customerId);

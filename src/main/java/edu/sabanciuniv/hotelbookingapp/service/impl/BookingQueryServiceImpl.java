@@ -41,4 +41,9 @@ public class BookingQueryServiceImpl implements BookingQueryService {
         return bookingDataRepository.existsAssignmentWithStatus(roomUnitId, BookingStatus.CHECKED_IN);
     }
 
+    @Override
+    public boolean isBookingInStatus(Long bookingId, Long customerId, BookingStatus status) {
+        return bookingDataRepository.existsBookingInStatus(bookingId, customerId, status);
+    }
+
 }
