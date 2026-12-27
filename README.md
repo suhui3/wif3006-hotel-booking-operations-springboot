@@ -19,7 +19,7 @@ The project is built twice: first in Spring Boot, then as OSGi bundles.
 
 ## Proposed Modifications
 
-These are **planned**. Module 2 is built, except the check-in rule marked below; the others are not all built yet. **Modified** changes an existing feature; **New** adds one.
+These are **planned**. Module 2 is built; the others are not all built yet. **Modified** changes an existing feature; **New** adds one.
 
 ### Module 1: Guest Accounts & Loyalty
 
@@ -33,7 +33,7 @@ These are **planned**. Module 2 is built, except the check-in rule marked below;
 
 - **Modified:** numbered rooms, with availability calculated per night as total rooms minus out-of-order rooms minus booked rooms.
 - **Modified:** dynamic pricing (peak-season rate, weekend surcharge, long-stay discount for 7 or more nights) with a per-night price breakdown.
-- **New:** block a room as out of order for a date range, rejecting blocks that clash with existing bookings. (Rejecting a room with a checked-in guest needs Module 4.)
+- **New:** block a room as out of order for a date range, rejecting blocks that clash with existing bookings or a checked-in guest.
 - **New:** suggest a higher room type, with the price difference, when the requested type is sold out.
 - **New:** monthly occupancy report with occupancy rate, average daily rate (ADR) and revenue per available room (RevPAR).
 

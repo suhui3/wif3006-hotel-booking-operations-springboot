@@ -34,4 +34,8 @@ public interface BookingDataRepository extends Repository<BookedRoom, Long> {
                                                     @Param("from") LocalDate from,
                                                     @Param("to") LocalDate to);
 
+    // Room assignments are written by Module 4 at check-in and stay after check-out, so the status decides
+    @Query("SELECT COUNT(a) > 0 FROM RoomAssignment a WHERE a.roomUnit.id = :roomUnitId AND a.booking.status = :status")
+    boolean existsAssignmentWithStatus(@Param("roomUnitId") Long roomUnitId, @Param("status") BookingStatus status);
+
 }

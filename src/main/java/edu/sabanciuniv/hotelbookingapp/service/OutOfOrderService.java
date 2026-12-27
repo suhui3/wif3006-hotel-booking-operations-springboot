@@ -17,7 +17,8 @@ public interface OutOfOrderService {
      * the same last room at that moment. Do not run a query before it in the same transaction.
      *
      * @throws jakarta.persistence.EntityNotFoundException if the manager does not own the hotel
-     * @throws IllegalArgumentException if a value is invalid, or the room is already blocked on one of the nights
+     * @throws IllegalArgumentException if a value is invalid, the room is already blocked on one of the nights,
+     *         or a guest is checked in to the room now, even if the block starts after the stay
      * @throws edu.sabanciuniv.hotelbookingapp.exception.RoomNeededForBookingsException if the bookings need the room
      */
     OutOfOrderBlockDTO blockRoom(Long hotelId, Long managerId, Long unitId, LocalDate startDate, LocalDate endDate, String reason);

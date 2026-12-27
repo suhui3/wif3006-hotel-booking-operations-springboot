@@ -4,6 +4,8 @@ import edu.sabanciuniv.hotelbookingapp.model.BookedRoom;
 import edu.sabanciuniv.hotelbookingapp.model.Booking;
 import edu.sabanciuniv.hotelbookingapp.model.Customer;
 import edu.sabanciuniv.hotelbookingapp.model.Hotel;
+import edu.sabanciuniv.hotelbookingapp.model.RoomAssignment;
+import edu.sabanciuniv.hotelbookingapp.model.RoomUnit;
 import edu.sabanciuniv.hotelbookingapp.model.dto.BookingInitiationDTO;
 import edu.sabanciuniv.hotelbookingapp.model.dto.BookingSummaryDTO;
 import edu.sabanciuniv.hotelbookingapp.model.dto.RoomSelectionDTO;
@@ -12,6 +14,8 @@ import edu.sabanciuniv.hotelbookingapp.model.enums.RoomType;
 import edu.sabanciuniv.hotelbookingapp.repository.BookingRepository;
 import edu.sabanciuniv.hotelbookingapp.repository.CustomerRepository;
 import edu.sabanciuniv.hotelbookingapp.repository.HotelRepository;
+import edu.sabanciuniv.hotelbookingapp.repository.RoomAssignmentRepository;
+import edu.sabanciuniv.hotelbookingapp.repository.RoomUnitRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -24,6 +28,7 @@ import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
 /**
  * Uses a seed hotel that has no bookings. Each test is rolled back.
@@ -46,6 +51,10 @@ class BookingQueryServiceTest {
     private HotelRepository hotelRepository;
     @Autowired
     private CustomerRepository customerRepository;
+    @Autowired
+    private RoomUnitRepository roomUnitRepository;
+    @Autowired
+    private RoomAssignmentRepository roomAssignmentRepository;
 
     private Hotel hotel;
     private Customer customer;
@@ -124,6 +133,25 @@ class BookingQueryServiceTest {
         assertEquals(List.of(2, 2, 2), bookedDeluxe());
         assertEquals(BookingStatus.CONFIRMED, bookingQueryService
                 .bookingsHoldingRooms(hotel.getId(), RoomType.DELUXE, from, to).get(0).getStatus());
+    }
+
+    @Test
+    void roomIsOccupiedOnlyWhileItsBookingIsCheckedIn() {
+        RoomUnit room = saveRoom("901");
+        RoomUnit otherRoom = saveRoom("902");
+        Booking booking = save(hotel, from, to, BookingStatus.CONFIRMED, RoomType.DELUXE, 1);
+        roomAssignmentRepository.save(RoomAssignment.builder().booking(booking).roomUnit(room).build());
+
+        for (BookingStatus status : BookingStatus.values()) {
+            booking.setStatus(status);
+            bookingRepository.flush();
+            assertEquals(status == BookingStatus.CHECKED_IN, bookingQueryService.isRoomOccupied(room.getId()), status.name());
+            assertFalse(bookingQueryService.isRoomOccupied(otherRoom.getId()));
+        }
+    }
+
+    private RoomUnit saveRoom(String roomNumber) {
+        return roomUnitRepository.save(RoomUnit.builder().hotel(hotel).roomType(RoomType.DELUXE).roomNumber(roomNumber).build());
     }
 
     // Booked deluxe rooms on each night of the range
