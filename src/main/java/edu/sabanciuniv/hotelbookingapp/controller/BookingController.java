@@ -1,10 +1,14 @@
 package edu.sabanciuniv.hotelbookingapp.controller;
 
+import edu.sabanciuniv.hotelbookingapp.domain.LoyaltyRules;
+import edu.sabanciuniv.hotelbookingapp.exception.InvalidRedemptionException;
 import edu.sabanciuniv.hotelbookingapp.exception.PriceChangedException;
 import edu.sabanciuniv.hotelbookingapp.exception.RoomsUnavailableException;
 import edu.sabanciuniv.hotelbookingapp.model.dto.*;
 import edu.sabanciuniv.hotelbookingapp.service.BookingService;
 import edu.sabanciuniv.hotelbookingapp.service.HotelService;
+import edu.sabanciuniv.hotelbookingapp.service.CustomerService;
+import edu.sabanciuniv.hotelbookingapp.service.LoyaltyService;
 import edu.sabanciuniv.hotelbookingapp.service.PricingService;
 import edu.sabanciuniv.hotelbookingapp.service.UserService;
 import jakarta.servlet.http.HttpSession;
@@ -22,6 +26,7 @@ import org.springframework.web.bind.annotation.InitBinder;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.math.BigDecimal;
@@ -39,6 +44,8 @@ public class BookingController {
     private final UserService userService;
     private final BookingService bookingService;
     private final PricingService pricingService;
+    private final CustomerService customerService;
+    private final LoyaltyService loyaltyService;
 
     @InitBinder("bookingInitiationDTO")
     void initBinder(WebDataBinder binder) {
@@ -72,7 +79,8 @@ public class BookingController {
     }
 
     @GetMapping("/payment")
-    public String showPaymentPage(Model model, RedirectAttributes redirectAttributes, HttpSession session) {
+    public String showPaymentPage(@RequestParam(defaultValue = "0") long points, Model model,
+                                  RedirectAttributes redirectAttributes, HttpSession session) {
         BookingInitiationDTO bookingInitiationDTO = (BookingInitiationDTO) session.getAttribute("bookingInitiationDTO");
         log.debug("BookingInitiationDTO retrieved from session: {}", bookingInitiationDTO);
 
@@ -81,17 +89,16 @@ public class BookingController {
             return "redirect:/search";
         }
 
-        HotelDTO hotelDTO = hotelService.findHotelDtoById(bookingInitiationDTO.getHotelId());
-
-        model.addAttribute("bookingInitiationDTO", bookingInitiationDTO);
-        model.addAttribute("hotelDTO", hotelDTO);
+        populatePaymentModel(model, bookingInitiationDTO, points);
         model.addAttribute("paymentCardDTO", new PaymentCardDTO());
 
         return "booking/payment";
     }
 
     @PostMapping("/payment")
-    public String confirmBooking(@Valid @ModelAttribute("paymentCardDTO") PaymentCardDTO paymentDTO, BindingResult result, Model model, HttpSession session, RedirectAttributes redirectAttributes) {
+    public String confirmBooking(@Valid @ModelAttribute("paymentCardDTO") PaymentCardDTO paymentDTO, BindingResult result,
+                                 @RequestParam(defaultValue = "0") long points, Model model, HttpSession session,
+                                 RedirectAttributes redirectAttributes) {
         BookingInitiationDTO bookingInitiationDTO = (BookingInitiationDTO) session.getAttribute("bookingInitiationDTO");
         log.debug("BookingInitiationDTO retrieved from session at the beginning of completeBooking: {}", bookingInitiationDTO);
         if (bookingInitiationDTO == null) {
@@ -101,19 +108,32 @@ public class BookingController {
 
         if (result.hasErrors()) {
             log.warn("Validation errors occurred while completing booking");
-            HotelDTO hotelDTO = hotelService.findHotelDtoById(bookingInitiationDTO.getHotelId());
-            model.addAttribute("bookingInitiationDTO", bookingInitiationDTO);
-            model.addAttribute("hotelDTO", hotelDTO);
-            model.addAttribute("paymentCardDTO", paymentDTO);
+            populatePaymentModel(model, bookingInitiationDTO, points);
             return "booking/payment";
         }
 
+        // Requests from this session share the pending selection. Only one may complete it.
+        synchronized (bookingInitiationDTO) {
+            if (session.getAttribute("bookingInitiationDTO") != bookingInitiationDTO) {
+                redirectAttributes.addFlashAttribute("errorMessage", "This checkout is no longer pending. Please start a new search.");
+                return "redirect:/search";
+            }
+            return completePayment(bookingInitiationDTO, points, session, redirectAttributes);
+        }
+    }
+
+    private String completePayment(BookingInitiationDTO bookingInitiationDTO, long points, HttpSession session,
+                                   RedirectAttributes redirectAttributes) {
         try {
             Long userId = getLoggedInUserId();
-            BookingDTO bookingDTO = bookingService.confirmBooking(bookingInitiationDTO, userId);
+            BookingDTO bookingDTO = bookingService.confirmBooking(bookingInitiationDTO, userId, points);
+            session.removeAttribute("bookingInitiationDTO");
             redirectAttributes.addFlashAttribute("bookingDTO", bookingDTO);
 
             return "redirect:/booking/confirmation";
+        } catch (InvalidRedemptionException e) {
+            redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
+            return "redirect:/booking/payment";
         } catch (RoomsUnavailableException e) {
             // Someone else booked the rooms in the meantime
             return redirectToHotelDetails(bookingInitiationDTO, e.getMessage(), redirectAttributes);
@@ -130,6 +150,28 @@ public class BookingController {
             redirectAttributes.addFlashAttribute("errorMessage", "An unexpected error occurred. Please try again later.");
             return "redirect:/booking/payment";
         }
+    }
+
+    private void populatePaymentModel(Model model, BookingInitiationDTO selection, long requestedPoints) {
+        Long customerId = customerService.findByUserId(getLoggedInUserId())
+                .orElseThrow(() -> new IllegalStateException("Customer account was not found.")).getId();
+        LoyaltySummary loyalty = loyaltyService.getSummary(customerId);
+        BigDecimal total = selection.getTotalPrice();
+        long points = requestedPoints;
+        BigDecimal discount = BigDecimal.ZERO;
+        try {
+            discount = loyaltyService.previewDiscount(customerId, points, total);
+        } catch (InvalidRedemptionException e) {
+            model.addAttribute("errorMessage", e.getMessage());
+            points = 0;
+        }
+        model.addAttribute("bookingInitiationDTO", selection);
+        model.addAttribute("hotelDTO", hotelService.findHotelDtoById(selection.getHotelId()));
+        model.addAttribute("loyaltyBalance", loyalty.balance());
+        model.addAttribute("maxRedeemablePoints", LoyaltyRules.maxRedeemablePoints(loyalty.balance(), total));
+        model.addAttribute("selectedPoints", points);
+        model.addAttribute("loyaltyDiscount", discount);
+        model.addAttribute("amountPayable", total.subtract(discount));
     }
 
     @GetMapping("/confirmation")

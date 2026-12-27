@@ -25,6 +25,7 @@ import java.util.List;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -163,7 +164,7 @@ class UpgradePagesTest {
     }
 
     private MockHttpServletRequestBuilder pay() {
-        return post("/booking/payment").with(CUSTOMER).session(session)
+        return post("/booking/payment").with(csrf()).with(CUSTOMER).session(session)
                 .param("cardholderName", "Test User").param("cardNumber", "4111111111111111")
                 .param("expirationDate", "12/40").param("cvc", "123");
     }

@@ -28,6 +28,7 @@ public class BookingDTO {
     private LocalDate checkoutDate;
     private List<RoomSelectionDTO> roomSelections = new ArrayList<>();
     private BigDecimal totalPrice;
+    private BigDecimal discountAmount;
     private String hotelName;
     private AddressDTO hotelAddress;
     private String customerName;

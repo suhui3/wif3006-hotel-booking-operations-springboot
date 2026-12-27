@@ -28,6 +28,7 @@ import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -134,7 +135,7 @@ class BookingPricePagesTest {
     void invalidCardKeepsThePriceBreakdown() throws Exception {
         mockMvc.perform(reserve("SINGLE", "1"));
 
-        mockMvc.perform(post("/booking/payment").with(CUSTOMER).session(session).param("cardNumber", "1"))
+        mockMvc.perform(post("/booking/payment").with(csrf()).with(CUSTOMER).session(session).param("cardNumber", "1"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Invalid credit card number")))
                 .andExpect(content().string(containsString("1 x Single")))
@@ -150,7 +151,7 @@ class BookingPricePagesTest {
     }
 
     private MockHttpServletRequestBuilder pay() {
-        return post("/booking/payment").with(CUSTOMER).session(session)
+        return post("/booking/payment").with(csrf()).with(CUSTOMER).session(session)
                 .param("cardholderName", "Test User").param("cardNumber", "4111111111111111")
                 .param("expirationDate", "12/40").param("cvc", "123");
     }

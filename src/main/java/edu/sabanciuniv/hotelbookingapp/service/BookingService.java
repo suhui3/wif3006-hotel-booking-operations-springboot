@@ -18,6 +18,8 @@ public interface BookingService {
      */
     BookingDTO confirmBooking(BookingInitiationDTO bookingInitiationDTO, Long customerId);
 
+    BookingDTO confirmBooking(BookingInitiationDTO bookingInitiationDTO, Long userId, long points);
+
     List<BookingDTO> findAllBookings();
 
     BookingDTO findBookingById(Long bookingId);

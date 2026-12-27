@@ -24,6 +24,7 @@ import java.util.List;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -127,7 +128,7 @@ class RoomInventoryPagesTest {
                 .roomSelections(List.of(new RoomSelectionDTO(RoomType.DELUXE, 1))).totalPrice(BigDecimal.valueOf(340)).build();
         String hotelPage = "/hotel-details/" + hotelId + "?checkinDate=" + checkin + "&checkoutDate=" + checkin.plusDays(1);
 
-        mockMvc.perform(post("/booking/payment").with(CUSTOMER).sessionAttr("bookingInitiationDTO", selection)
+        mockMvc.perform(post("/booking/payment").with(csrf()).with(CUSTOMER).sessionAttr("bookingInitiationDTO", selection)
                         .param("cardholderName", "Test User").param("cardNumber", "4111111111111111")
                         .param("expirationDate", "12/40").param("cvc", "123"))
                 .andExpect(redirectedUrl(hotelPage))

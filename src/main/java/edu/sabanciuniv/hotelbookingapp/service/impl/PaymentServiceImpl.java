@@ -11,6 +11,7 @@ import edu.sabanciuniv.hotelbookingapp.service.PaymentService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import java.math.BigDecimal;
 
 @Service
 @RequiredArgsConstructor
@@ -21,9 +22,15 @@ public class PaymentServiceImpl implements PaymentService {
 
     @Override
     public Payment savePayment(BookingInitiationDTO bookingInitiationDTO, Booking booking) {
+        return savePayment(bookingInitiationDTO, booking, BigDecimal.ZERO);
+    }
+
+    @Override
+    public Payment savePayment(BookingInitiationDTO bookingInitiationDTO, Booking booking, BigDecimal discount) {
         Payment payment = Payment.builder()
                 .booking(booking)
-                .totalPrice(bookingInitiationDTO.getTotalPrice())
+                .totalPrice(bookingInitiationDTO.getTotalPrice().subtract(discount))
+                .discountAmount(discount)
                 .paymentStatus(PaymentStatus.COMPLETED) // Assuming the payment is completed
                 .paymentMethod(PaymentMethod.CREDIT_CARD) // Default to CREDIT_CARD
                 .currency(Currency.USD) // Default to USD

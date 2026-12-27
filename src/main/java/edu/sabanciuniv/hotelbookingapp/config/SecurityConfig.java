@@ -35,7 +35,8 @@ public class SecurityConfig {
         http.csrf(csrf -> csrf.requireCsrfProtectionMatcher(new OrRequestMatcher(
                 new AntPathRequestMatcher("/admin/users/*/status", "POST"),
                 new AntPathRequestMatcher("/forgot-password", "POST"),
-                new AntPathRequestMatcher("/reset-password/**", "POST"))));
+                new AntPathRequestMatcher("/reset-password/**", "POST"),
+                new AntPathRequestMatcher("/booking/payment", "POST"))));
 
         http.authorizeHttpRequests((authorize) ->
                         authorize.requestMatchers("/css/**", "/js/**", "/webjars/**", "/img/**").permitAll()
@@ -45,6 +46,7 @@ public class SecurityConfig {
                                 .requestMatchers("/customer/**").hasRole("CUSTOMER")
                                 .requestMatchers("/manager/**").hasRole("HOTEL_MANAGER")
                                 .requestMatchers("/staff/**").hasRole("HOTEL_STAFF")
+                                .requestMatchers("/booking/**").hasRole("CUSTOMER")
                                 .anyRequest().authenticated())
                 .formLogin(
                         form -> form
