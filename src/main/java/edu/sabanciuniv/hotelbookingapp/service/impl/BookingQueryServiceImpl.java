@@ -36,4 +36,9 @@ public class BookingQueryServiceImpl implements BookingQueryService {
         return bookingDataRepository.findOverlappingBookings(hotelId, roomType, STATUSES_HOLDING_ROOMS, from, to);
     }
 
+    @Override
+    public boolean isRoomOccupied(Long roomUnitId) {
+        return bookingDataRepository.existsAssignmentWithStatus(roomUnitId, BookingStatus.CHECKED_IN);
+    }
+
 }

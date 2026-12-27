@@ -44,7 +44,9 @@ public class OutOfOrderServiceImpl implements OutOfOrderService {
         RoomUnit unit = roomUnitRepository.findByIdAndHotel_Id(unitId, hotelId)
                 .orElseThrow(() -> new IllegalArgumentException("This room does not exist"));
         outOfOrderRules.checkNewBlock(startDate, endDate, reason, LocalDate.now(), outOfOrderBlockRepository.findBlocksOfUnit(unitId));
-        // E2.3, a guest is checked in to this room, needs the RoomAssignment entity of Module 4
+        if (bookingQueryService.isRoomOccupied(unitId)) {
+            throw new IllegalArgumentException("Room " + unit.getRoomNumber() + " cannot be blocked. A guest is checked in to this room.");
+        }
         requireSpareRoom(hotelId, unit, startDate, endDate);
 
         OutOfOrderBlock block = outOfOrderBlockRepository.save(OutOfOrderBlock.builder()

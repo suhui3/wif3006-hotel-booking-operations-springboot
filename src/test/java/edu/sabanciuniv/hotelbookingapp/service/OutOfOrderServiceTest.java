@@ -6,6 +6,7 @@ import edu.sabanciuniv.hotelbookingapp.model.BookedRoom;
 import edu.sabanciuniv.hotelbookingapp.model.Booking;
 import edu.sabanciuniv.hotelbookingapp.model.Hotel;
 import edu.sabanciuniv.hotelbookingapp.model.OutOfOrderBlock;
+import edu.sabanciuniv.hotelbookingapp.model.RoomAssignment;
 import edu.sabanciuniv.hotelbookingapp.model.dto.BookingSummaryDTO;
 import edu.sabanciuniv.hotelbookingapp.model.dto.OutOfOrderBlockDTO;
 import edu.sabanciuniv.hotelbookingapp.model.dto.RoomSelectionDTO;
@@ -16,6 +17,7 @@ import edu.sabanciuniv.hotelbookingapp.repository.BookingRepository;
 import edu.sabanciuniv.hotelbookingapp.repository.CustomerRepository;
 import edu.sabanciuniv.hotelbookingapp.repository.HotelRepository;
 import edu.sabanciuniv.hotelbookingapp.repository.OutOfOrderBlockRepository;
+import edu.sabanciuniv.hotelbookingapp.repository.RoomAssignmentRepository;
 import edu.sabanciuniv.hotelbookingapp.repository.RoomUnitRepository;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityNotFoundException;
@@ -53,6 +55,8 @@ class OutOfOrderServiceTest {
     private HotelRepository hotelRepository;
     @Autowired
     private RoomUnitRepository roomUnitRepository;
+    @Autowired
+    private RoomAssignmentRepository roomAssignmentRepository;
     @Autowired
     private OutOfOrderBlockRepository outOfOrderBlockRepository;
     @Autowired
@@ -133,6 +137,25 @@ class OutOfOrderServiceTest {
 
         assertThrows(IllegalArgumentException.class, () -> block("401", start.plusDays(2), start.plusDays(5)));
         block("401", start.plusDays(3), start.plusDays(5));
+        assertEquals(2, newBlocks());
+    }
+
+    @Test
+    void roomWithACheckedInGuestIsRejectedUntilCheckOut() {
+        Booking booking = book(today, today.plusDays(2), 1, BookingStatus.CHECKED_IN);
+        roomAssignmentRepository.save(RoomAssignment.builder().booking(booking)
+                .roomUnit(roomUnitRepository.findById(unitId("401")).orElseThrow()).build());
+
+        // Two suites are free, so only the guest is in the way
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> block("401", today, today.plusDays(1)));
+        assertEquals("Room 401 cannot be blocked. A guest is checked in to this room.", e.getMessage());
+        assertEquals(0, newBlocks());
+        // The other suites have no guest
+        block("402", today, today.plusDays(1));
+
+        booking.setStatus(BookingStatus.CHECKED_OUT);
+        bookingRepository.flush();
+        block("401", today, today.plusDays(1));
         assertEquals(2, newBlocks());
     }
 

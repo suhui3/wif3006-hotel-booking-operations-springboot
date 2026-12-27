@@ -3,12 +3,16 @@ package edu.sabanciuniv.hotelbookingapp.controller;
 import edu.sabanciuniv.hotelbookingapp.model.BookedRoom;
 import edu.sabanciuniv.hotelbookingapp.model.Booking;
 import edu.sabanciuniv.hotelbookingapp.model.Hotel;
+import edu.sabanciuniv.hotelbookingapp.model.RoomAssignment;
 import edu.sabanciuniv.hotelbookingapp.model.dto.OutOfOrderBlockDTO;
 import edu.sabanciuniv.hotelbookingapp.model.dto.RoomUnitDTO;
+import edu.sabanciuniv.hotelbookingapp.model.enums.BookingStatus;
 import edu.sabanciuniv.hotelbookingapp.model.enums.RoomType;
 import edu.sabanciuniv.hotelbookingapp.repository.BookingRepository;
 import edu.sabanciuniv.hotelbookingapp.repository.CustomerRepository;
 import edu.sabanciuniv.hotelbookingapp.repository.HotelRepository;
+import edu.sabanciuniv.hotelbookingapp.repository.RoomAssignmentRepository;
+import edu.sabanciuniv.hotelbookingapp.repository.RoomUnitRepository;
 import edu.sabanciuniv.hotelbookingapp.service.OutOfOrderService;
 import edu.sabanciuniv.hotelbookingapp.service.RoomUnitService;
 import org.junit.jupiter.api.BeforeEach;
@@ -61,6 +65,10 @@ class OutOfOrderPagesTest {
     private BookingRepository bookingRepository;
     @Autowired
     private CustomerRepository customerRepository;
+    @Autowired
+    private RoomUnitRepository roomUnitRepository;
+    @Autowired
+    private RoomAssignmentRepository roomAssignmentRepository;
 
     private Hotel hotel;
     private Long suiteId;
@@ -110,6 +118,26 @@ class OutOfOrderPagesTest {
                 .andExpect(content().string(containsString("Room 401 cannot be blocked")))
                 .andExpect(content().string(containsString("/manager/bookings/" + booking.getId())))
                 .andExpect(content().string(containsString(booking.getConfirmationNumber())))
+                .andExpect(content().string(containsString("value=\"Water leak\"")));
+        assertEquals(List.of(), blocks());
+    }
+
+    @Test
+    void roomWithACheckedInGuestShowsAnErrorAndKeepsTheForm() throws Exception {
+        LocalDate today = LocalDate.now();
+        Booking booking = bookingRepository.save(Booking.builder().hotel(hotel).customer(customerRepository.findAll().get(0))
+                .checkinDate(today).checkoutDate(today.plusDays(2)).status(BookingStatus.CHECKED_IN).build());
+        roomAssignmentRepository.save(RoomAssignment.builder().booking(booking)
+                .roomUnit(roomUnitRepository.findById(suiteId).orElseThrow()).build());
+
+        MvcResult result = mockMvc.perform(block(today.toString(), today.plusDays(1).toString(), "Water leak").with(MANAGER))
+                .andExpect(redirectedUrl(url))
+                .andExpect(flash().attributeExists("errorMessage", "typedBlock"))
+                .andReturn();
+
+        mockMvc.perform(get(url).with(MANAGER).flashAttrs(result.getFlashMap()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Room 401 cannot be blocked. A guest is checked in to this room.")))
                 .andExpect(content().string(containsString("value=\"Water leak\"")));
         assertEquals(List.of(), blocks());
     }
