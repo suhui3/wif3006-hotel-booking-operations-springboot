@@ -10,6 +10,7 @@
         <div class="row">
             <div class="col-md-8 offset-md-2">
                 <div th:if="${param.deactivated}" class="alert alert-danger" role="alert">This account is deactivated.</div>
+                <div th:if="${passwordReset}" class="alert alert-success" role="status">Password updated. Sign in with your new password.</div>
                 <div th:if="${param.error}">
                     <div class="alert alert-danger">Invalid Email or Password</div>
                 </div>
@@ -34,6 +35,7 @@
                             </div>
                             <div class="form-group mb-3">
                                 <button type="submit" class="btn btn-primary">Login</button>
+                                <a class="btn btn-link" th:href="@{/forgot-password}">Forgot password?</a>
                                 <span>Not registered? <a th:href="@{/register/customer}">Register here</a></span>
                             </div>
                         </form>
