@@ -72,6 +72,8 @@
                         </p>
                         <p class="form-text">Each 100 points saves USD 5, up to 20% of the booking total.</p>
                         <div class="row g-2 align-items-center mb-3" th:if="${maxRedeemablePoints > 0}">
+                            <!--/* Enter uses the first submit button of the form. This one makes Enter pay, not preview. */-->
+                            <button type="submit" class="d-none" form="paymentForm" tabindex="-1" aria-hidden="true"></button>
                             <label for="loyaltyPoints" class="col-auto col-form-label">Points to redeem</label>
                             <div class="col-auto">
                                 <input id="loyaltyPoints" class="form-control" type="number" name="points" form="paymentForm"
