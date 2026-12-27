@@ -2,6 +2,8 @@ package edu.sabanciuniv.hotelbookingapp.controller;
 
 import edu.sabanciuniv.hotelbookingapp.exception.UsernameAlreadyExistsException;
 import edu.sabanciuniv.hotelbookingapp.model.dto.UserDTO;
+import edu.sabanciuniv.hotelbookingapp.service.CustomerService;
+import edu.sabanciuniv.hotelbookingapp.service.LoyaltyService;
 import edu.sabanciuniv.hotelbookingapp.service.UserService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -21,12 +23,17 @@ import org.springframework.web.bind.annotation.PostMapping;
 public class MyAccountController {
 
     private final UserService userService;
+    private final CustomerService customerService;
+    private final LoyaltyService loyaltyService;
 
     // Customer actions
     @GetMapping("/customer/account")
     public String showCustomerAccount(Model model){
         log.debug("Displaying customer account");
-        addLoggedInUserDataToModel(model);
+        UserDTO user = addLoggedInUserDataToModel(model);
+        Long customerId = customerService.findByUserId(user.getId())
+                .orElseThrow(() -> new IllegalStateException("Customer account was not found.")).getId();
+        model.addAttribute("loyalty", loyaltyService.getSummary(customerId));
         return "customer/account";
     }
 
@@ -88,12 +95,13 @@ public class MyAccountController {
         return "redirect:/manager/account?success";
     }
 
-    private void addLoggedInUserDataToModel(Model model) {
+    private UserDTO addLoggedInUserDataToModel(Model model) {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         String username = auth.getName();
         UserDTO userDTO = userService.findUserDTOByUsername(username);
         log.info("Adding logged in user data to model for user ID: {}", userDTO.getId());
         model.addAttribute("user", userDTO);
+        return userDTO;
     }
 
 }

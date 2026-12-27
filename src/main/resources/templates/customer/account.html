@@ -45,6 +45,19 @@
                         </form>
                     </div>
                 </div>
+                <div class="card mt-3">
+                    <div class="card-body">
+                        <h3 class="h5">Loyalty membership</h3>
+                        <dl class="row mb-0">
+                            <dt class="col-sm-6">Current tier</dt>
+                            <dd class="col-sm-6" th:text="${loyalty.tier.label}"></dd>
+                            <dt class="col-sm-6">Available points</dt>
+                            <dd class="col-sm-6" th:text="${loyalty.balance}"></dd>
+                            <dt class="col-sm-6">Lifetime points earned</dt>
+                            <dd class="col-sm-6" th:text="${loyalty.lifetimePoints}"></dd>
+                        </dl>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
