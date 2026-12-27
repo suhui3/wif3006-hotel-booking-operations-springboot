@@ -71,18 +71,18 @@
                             Maximum for this booking <strong th:text="${maxRedeemablePoints}"></strong> points.
                         </p>
                         <p class="form-text">Each 100 points saves USD 5, up to 20% of the booking total.</p>
-                        <form method="get" th:action="@{/booking/payment}" class="row g-2 align-items-center mb-3"
-                              th:if="${maxRedeemablePoints > 0}">
+                        <div class="row g-2 align-items-center mb-3" th:if="${maxRedeemablePoints > 0}">
                             <label for="loyaltyPoints" class="col-auto col-form-label">Points to redeem</label>
                             <div class="col-auto">
-                                <input id="loyaltyPoints" class="form-control" type="number" name="points"
+                                <input id="loyaltyPoints" class="form-control" type="number" name="points" form="paymentForm"
                                        min="0" step="100" th:max="${maxRedeemablePoints}" th:value="${selectedPoints}" required>
                             </div>
                             <div class="col-auto">
-                                <button type="submit" class="btn btn-outline-primary">Preview discount</button>
+                                <button type="submit" class="btn btn-outline-primary" form="paymentForm"
+                                        name="preview" value="true" formnovalidate>Preview discount</button>
                                 <a th:if="${selectedPoints > 0}" class="btn btn-link" th:href="@{/booking/payment}">Remove discount</a>
                             </div>
-                        </form>
+                        </div>
                         <p th:if="${selectedPoints > 0}">
                             Loyalty discount <strong th:text="'$ ' + ${#numbers.formatDecimal(loyaltyDiscount, 1, 'COMMA', 2, 'POINT')}"></strong>
                         </p>
@@ -94,8 +94,8 @@
                 <!-- Payment Form -->
                 <div class="card mb-2">
                     <div class="card-body">
-                        <form th:action="@{/booking/payment}" method="post" th:object="${paymentCardDTO}">
-                            <input type="hidden" name="points" th:value="${selectedPoints}">
+                        <form id="paymentForm" th:action="@{/booking/payment}" method="post" th:object="${paymentCardDTO}">
+                            <input type="hidden" name="previewedPoints" th:value="${selectedPoints}">
                             <div class="form-group mb-3">
                                 <label class="form-label" for="cardholderName">Cardholder Name</label>
                                 <input class="form-control" id="cardholderName" type="text" th:field="*{cardholderName}"

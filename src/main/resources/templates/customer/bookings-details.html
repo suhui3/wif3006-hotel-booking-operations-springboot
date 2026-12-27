@@ -40,7 +40,7 @@
                             </li>
                         </ul>
                         <hr>
-                        <h3>Total Price:</h3>
+                        <h3>Amount paid</h3>
                         <p class="mb-3" th:text="'$ ' + ${#numbers.formatDecimal(bookingDTO.totalPrice, 1, 'COMMA', 2, 'POINT')}"></p>
                         <p th:if="${bookingDTO.discountAmount != null and bookingDTO.discountAmount.signum() > 0}">
                             Loyalty discount <span th:text="'$ ' + ${#numbers.formatDecimal(bookingDTO.discountAmount, 1, 'COMMA', 2, 'POINT')}"></span>

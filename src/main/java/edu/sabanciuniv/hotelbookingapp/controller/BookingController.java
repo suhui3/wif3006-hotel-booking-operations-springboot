@@ -95,15 +95,27 @@ public class BookingController {
         return "booking/payment";
     }
 
-    @PostMapping("/payment")
+    @PostMapping(value = "/payment", params = "preview")
+    public String previewPayment(@RequestParam(defaultValue = "0") long points, RedirectAttributes redirectAttributes) {
+        return redirectToDiscountPreview(points, redirectAttributes);
+    }
+
+    @PostMapping(value = "/payment", params = "!preview")
     public String confirmBooking(@Valid @ModelAttribute("paymentCardDTO") PaymentCardDTO paymentDTO, BindingResult result,
-                                 @RequestParam(defaultValue = "0") long points, Model model, HttpSession session,
+                                 @RequestParam(defaultValue = "0") long points,
+                                 @RequestParam(defaultValue = "0") long previewedPoints,
+                                 Model model, HttpSession session,
                                  RedirectAttributes redirectAttributes) {
         BookingInitiationDTO bookingInitiationDTO = (BookingInitiationDTO) session.getAttribute("bookingInitiationDTO");
         log.debug("BookingInitiationDTO retrieved from session at the beginning of completeBooking: {}", bookingInitiationDTO);
         if (bookingInitiationDTO == null) {
             redirectAttributes.addFlashAttribute("errorMessage", "Your session has expired. Please start a new search.");
             return "redirect:/search";
+        }
+
+        if (points != previewedPoints) {
+            redirectAttributes.addFlashAttribute("errorMessage", "The points selection changed. Review the updated amount before paying.");
+            return redirectToDiscountPreview(points, redirectAttributes);
         }
 
         if (result.hasErrors()) {
@@ -120,6 +132,11 @@ public class BookingController {
             }
             return completePayment(bookingInitiationDTO, points, session, redirectAttributes);
         }
+    }
+
+    private String redirectToDiscountPreview(long points, RedirectAttributes redirectAttributes) {
+        redirectAttributes.addAttribute("points", points);
+        return "redirect:/booking/payment";
     }
 
     private String completePayment(BookingInitiationDTO bookingInitiationDTO, long points, HttpSession session,
