@@ -95,6 +95,32 @@ class GuestAccountsLoyaltyTest {
     }
 
     @Test
+    void adminEditRendersValidationErrorsAndKeepsTheUserFromTheUrl() throws Exception {
+        String username = "manager2@hotel.com";
+        Long userId = users.findByUsername(username).getId();
+        var original = users.findById(userId).orElseThrow();
+        Long otherId = users.findByUsername(CUSTOMER_ONE).getId();
+        String route = "/admin/users/edit/" + userId;
+        var admin = user(ADMIN).roles("ADMIN");
+
+        mvc.perform(get(route).with(admin)).andExpect(status().isOk());
+        mvc.perform(post(route).with(admin).param("username", username)
+                        .param("name", "Guest123").param("lastName", original.getLastName()))
+                .andExpect(status().isOk()).andExpect(view().name("admin/users-edit"))
+                .andExpect(content().string(containsString("Name must only contain letters")))
+                .andExpect(content().string(containsString("action=\"" + route + "\"")));
+        mvc.perform(post(route).with(admin).param("username", CUSTOMER_ONE)
+                        .param("name", original.getName()).param("lastName", original.getLastName()))
+                .andExpect(status().isOk()).andExpect(view().name("admin/users-edit"))
+                .andExpect(content().string(containsString("Username is already registered!")));
+        mvc.perform(post(route).with(admin).param("id", otherId.toString()).param("username", username)
+                        .param("name", "Updated").param("lastName", original.getLastName()))
+                .andExpect(redirectedUrl("/admin/users?success")).andExpect(flash().attribute("updatedUserId", userId));
+        assertEquals("Updated", users.findById(userId).orElseThrow().getName());
+        assertEquals(CUSTOMER_ONE, users.findById(otherId).orElseThrow().getUsername());
+    }
+
+    @Test
     void resetIsGenericSingleUseAndRejectsExpiredLinks() throws Exception {
         mvc.perform(get("/forgot-password")).andExpect(status().isOk());
         requestReset("unknown@hotel.com").andExpect(flash().attribute("resetRequested", true));

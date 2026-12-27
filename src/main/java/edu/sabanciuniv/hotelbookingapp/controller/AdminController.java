@@ -15,6 +15,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
+import org.springframework.web.bind.WebDataBinder;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
@@ -31,6 +32,11 @@ public class AdminController {
     private final UserService userService;
     private final HotelService hotelService;
     private final BookingService bookingService;
+
+    @InitBinder("user")
+    void bindUserEditFields(WebDataBinder binder) {
+        binder.setAllowedFields("username", "name", "lastName");
+    }
 
     @GetMapping("/dashboard")
     public String dashboard() {
@@ -53,6 +59,7 @@ public class AdminController {
 
     @PostMapping("/users/edit/{id}")
     public String editUser(@PathVariable Long id, @Valid @ModelAttribute("user") UserDTO userDTO, BindingResult result, RedirectAttributes redirectAttributes) {
+        userDTO.setId(id);
         if (result.hasErrors()) {
             return "admin/users-edit";
         }
