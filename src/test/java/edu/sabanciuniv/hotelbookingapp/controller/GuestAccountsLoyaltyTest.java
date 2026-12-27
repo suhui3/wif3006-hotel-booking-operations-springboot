@@ -2,25 +2,30 @@ package edu.sabanciuniv.hotelbookingapp.controller;
 
 import edu.sabanciuniv.hotelbookingapp.domain.LoyaltyRules;
 import edu.sabanciuniv.hotelbookingapp.model.Booking;
+import edu.sabanciuniv.hotelbookingapp.model.Customer;
+import edu.sabanciuniv.hotelbookingapp.model.User;
 import edu.sabanciuniv.hotelbookingapp.model.dto.BookingDTO;
 import edu.sabanciuniv.hotelbookingapp.model.enums.BookingStatus;
 import edu.sabanciuniv.hotelbookingapp.model.enums.LoyaltyTier;
 import edu.sabanciuniv.hotelbookingapp.model.enums.LoyaltyTransactionType;
+import edu.sabanciuniv.hotelbookingapp.model.enums.RoleType;
 import edu.sabanciuniv.hotelbookingapp.repository.BookingRepository;
 import edu.sabanciuniv.hotelbookingapp.repository.CustomerRepository;
 import edu.sabanciuniv.hotelbookingapp.repository.HotelRepository;
 import edu.sabanciuniv.hotelbookingapp.repository.LoyaltyTransactionRepository;
+import edu.sabanciuniv.hotelbookingapp.repository.RoleRepository;
 import edu.sabanciuniv.hotelbookingapp.repository.UserRepository;
-import edu.sabanciuniv.hotelbookingapp.service.EmailService;
 import edu.sabanciuniv.hotelbookingapp.service.LoyaltyService;
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpSession;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -32,11 +37,10 @@ import java.time.format.DateTimeFormatter;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import java.util.regex.Pattern;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.security.test.web.servlet.response.SecurityMockMvcResultMatchers.authenticated;
@@ -45,12 +49,12 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-@SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:guest_loyalty_test;MODE=MySQL;NON_KEYWORDS=USER;DB_CLOSE_DELAY=-1")
+@SpringBootTest
 @AutoConfigureMockMvc
+@ExtendWith(OutputCaptureExtension.class)
 class GuestAccountsLoyaltyTest {
     private static final String LOYALTY_GUEST = "loyalty@hotel.com";
     private static final String CUSTOMER_ONE = "customer1@hotel.com";
-    private static final String CUSTOMER_TWO = "customer2@hotel.com";
     private static final String ADMIN = "admin@hotel.com";
     private static final String MANAGER = "manager1@hotel.com";
     private static final String PAYMENT = "/booking/payment";
@@ -63,8 +67,8 @@ class GuestAccountsLoyaltyTest {
     @Autowired private LoyaltyTransactionRepository transactions;
     @Autowired private LoyaltyService loyalty;
     @Autowired private JdbcTemplate jdbc;
-
-    @MockBean private EmailService email;
+    @Autowired private RoleRepository roles;
+    @Autowired private PasswordEncoder passwordEncoder;
 
     @Test
     void adminCanDeactivateAndReactivateWithoutDeletingTheAccount() throws Exception {
@@ -121,37 +125,40 @@ class GuestAccountsLoyaltyTest {
     }
 
     @Test
-    void resetIsGenericSingleUseAndRejectsExpiredLinks() throws Exception {
+    void resetIsGenericSingleUseAndRejectsExpiredLinks(CapturedOutput output) throws Exception {
+        String recipient = "loyalty-reset-test@hotel.com";
+        createStandardCustomer(recipient);
         mvc.perform(get("/forgot-password")).andExpect(status().isOk());
         requestReset("unknown@hotel.com").andExpect(flash().attribute("resetRequested", true));
         requestReset(MANAGER).andExpect(flash().attribute("resetRequested", true));
-        verifyNoInteractions(email);
+        assertFalse(output.getAll().contains("Simulated password reset email"));
 
-        requestReset(CUSTOMER_TWO).andExpect(flash().attribute("resetRequested", true));
-        String expired = capturedToken(CUSTOMER_TWO);
+        requestReset(recipient).andExpect(flash().attribute("resetRequested", true));
+        String expired = capturedToken(recipient, output);
+        // Use a fixed past instant so JDBC and JPA timezone settings cannot make the fixture valid.
         jdbc.update("update password_reset_token set expires_at = ? where user_id = ?",
-                java.sql.Timestamp.from(java.time.Instant.now().minusSeconds(10)), users.findByUsername(CUSTOMER_TWO).getId());
+                java.sql.Timestamp.valueOf("2000-01-01 00:00:00"), users.findByUsername(recipient).getId());
         mvc.perform(get("/reset-password/" + expired))
                 .andExpect(content().string(containsString("invalid, expired or already used")));
         reset(expired, "newpass1", "newpass1").andExpect(status().isOk());
-        login(CUSTOMER_TWO, "1").andExpect(authenticated());
+        login(recipient, "1").andExpect(authenticated());
 
-        clearInvocations(email);
-        requestReset(CUSTOMER_TWO).andExpect(redirectedUrl("/forgot-password"));
-        String token = capturedToken(CUSTOMER_TWO);
+        requestReset(recipient).andExpect(redirectedUrl("/forgot-password"));
+        String token = capturedToken(recipient, output);
+        assertNotEquals(expired, token);
         mvc.perform(get("/reset-password/" + token))
                 .andExpect(status().isOk()).andExpect(header().string("Referrer-Policy", "no-referrer"));
         reset(token, "short", "short").andExpect(content().string(containsString("between 6 and 20")));
         reset(token, "newpass1", "newpass2").andExpect(content().string(containsString("Enter matching passwords.")));
         reset(token, "newpass1", "newpass1").andExpect(redirectedUrl("/login"));
         reset(token, "newpass2", "newpass2").andExpect(content().string(containsString("invalid, expired or already used")));
-        login(CUSTOMER_TWO, "newpass1").andExpect(authenticated());
-        login(CUSTOMER_TWO, "1").andExpect(unauthenticated());
+        login(recipient, "newpass1").andExpect(authenticated());
+        login(recipient, "1").andExpect(unauthenticated());
     }
 
     @Test
     void completedStaysUseActualNightsAndUpgradeOnlyOnceAtEachThreshold() throws Exception {
-        var customer = customers.findByUsername(CUSTOMER_ONE).orElseThrow();
+        Customer customer = createStandardCustomer("loyalty-threshold-test@hotel.com");
         Long id = customer.getId();
         LocalDate checkin = LocalDate.now().minusMonths(4);
         Booking stay = bookings.save(Booking.builder().customer(customer).status(BookingStatus.CHECKED_OUT)
@@ -175,6 +182,8 @@ class GuestAccountsLoyaltyTest {
         assertEquals(300, loyalty.getSummary(id).balance());
         assertEquals(LoyaltyTier.STANDARD, loyalty.getTier(id));
         assertEquals(300, transactions.findByBookingIdAndType(stay.getId(), LoyaltyTransactionType.EARN).orElseThrow().getPoints());
+        Long otherCustomerId = customers.findByUsername(CUSTOMER_ONE).orElseThrow().getId();
+        assertThrows(IllegalArgumentException.class, () -> loyalty.awardForStay(otherCustomerId, stay.getId(), 3));
 
         awardAnotherStay(customer, checkin, 1);
         assertEquals(400, loyalty.getSummary(id).lifetimePoints());
@@ -188,6 +197,20 @@ class GuestAccountsLoyaltyTest {
                 .checkinDate(checkin).checkoutDate(checkin.plusDays(1)).build());
         assertThrows(IllegalArgumentException.class, () -> loyalty.awardForStay(id, incomplete.getId(), 1));
         assertEquals(1000, loyalty.getSummary(id).balance());
+    }
+
+    @Test
+    void oneTenNightStayUpgradesANewCustomerDirectlyToGold() {
+        Customer customer = createStandardCustomer("loyalty-gold-test@hotel.com");
+        Long customerId = customer.getId();
+        assertEquals(0, loyalty.getSummary(customerId).lifetimePoints());
+        assertEquals(LoyaltyTier.STANDARD, loyalty.getTier(customerId));
+
+        awardAnotherStay(customer, LocalDate.now().minusMonths(4), 10);
+
+        assertEquals(1000, loyalty.getSummary(customerId).lifetimePoints());
+        assertEquals(1000, loyalty.getSummary(customerId).balance());
+        assertEquals(LoyaltyTier.GOLD, loyalty.getTier(customerId));
     }
 
     @Test
@@ -209,10 +232,19 @@ class GuestAccountsLoyaltyTest {
                 .andExpect(redirectedUrl(PAYMENT));
         mvc.perform(get(PAYMENT).session(session).with(guest).param("points", "500"))
                 .andExpect(status().isOk()).andExpect(model().attribute("selectedPoints", 500L))
-                .andExpect(content().string(containsString("$ 25.00")));
+                .andExpect(content().string(containsString("$ 25.00")))
+                .andExpect(content().string(containsString("name=\"points\" form=\"paymentForm\"")));
         mvc.perform(get(PAYMENT).session(session).with(guest))
                 .andExpect(model().attribute("selectedPoints", 0L));
         long bookingCount = bookings.count();
+        mvc.perform(pay(session, "4111111111111111", "500", "0"))
+                .andExpect(redirectedUrl(PAYMENT + "?points=500"))
+                .andExpect(flash().attribute("errorMessage", containsString("Review the updated amount")));
+        mvc.perform(post(PAYMENT).session(session).with(csrf()).with(guest)
+                        .param("preview", "true").param("points", "500"))
+                .andExpect(redirectedUrl(PAYMENT + "?points=500"));
+        assertEquals(bookingCount, bookings.count());
+        assertEquals(500, loyalty.getSummary(customerId).balance());
         mvc.perform(pay(session, "1", "500")).andExpect(view().name("booking/payment"));
         mvc.perform(pay(session, "4111111111111111", "600"))
                 .andExpect(redirectedUrl(PAYMENT)).andExpect(flash().attributeExists("errorMessage"));
@@ -237,16 +269,27 @@ class GuestAccountsLoyaltyTest {
         assertEquals(LoyaltyTier.SILVER, loyalty.getTier(customerId));
     }
 
-    private void awardAnotherStay(edu.sabanciuniv.hotelbookingapp.model.Customer customer, LocalDate checkin, int nights) {
+    private Customer createStandardCustomer(String username) {
+        User user = User.builder().username(username).password(passwordEncoder.encode("1"))
+                .name("Loyalty").lastName("Test").role(roles.findByRoleType(RoleType.CUSTOMER)).build();
+        return customers.save(Customer.builder().user(user).build());
+    }
+
+    private void awardAnotherStay(Customer customer, LocalDate checkin, int nights) {
         Booking stay = bookings.save(Booking.builder().customer(customer).status(BookingStatus.CHECKED_OUT)
                 .checkinDate(checkin).checkoutDate(checkin.plusDays(nights)).build());
         loyalty.awardForStay(customer.getId(), stay.getId(), nights);
     }
 
     private MockHttpServletRequestBuilder pay(MockHttpSession session, String cardNumber, String points) {
+        return pay(session, cardNumber, points, points);
+    }
+
+    private MockHttpServletRequestBuilder pay(MockHttpSession session, String cardNumber, String points, String previewedPoints) {
         String expiry = YearMonth.now().plusYears(1).format(DateTimeFormatter.ofPattern("MM/yy"));
         return post(PAYMENT).session(session).with(csrf()).with(user(LOYALTY_GUEST).roles("CUSTOMER"))
-                .param("points", points).param("cardNumber", cardNumber).param("expirationDate", expiry)
+                .param("points", points).param("previewedPoints", previewedPoints)
+                .param("cardNumber", cardNumber).param("expirationDate", expiry)
                 .param("cardholderName", "Loyalty Guest").param("cvc", "123");
     }
 
@@ -263,9 +306,10 @@ class GuestAccountsLoyaltyTest {
                 .param("password", password).param("confirmation", confirmation));
     }
 
-    private String capturedToken(String recipient) {
-        ArgumentCaptor<String> token = ArgumentCaptor.forClass(String.class);
-        verify(email).sendPasswordReset(eq(recipient), token.capture());
-        return token.getValue();
+    private String capturedToken(String recipient, CapturedOutput output) {
+        return Pattern.compile("Simulated password reset email to " + Pattern.quote(recipient)
+                        + ": \\S+/reset-password/([A-Za-z0-9_-]+)")
+                .matcher(output.getAll()).results().reduce((previous, latest) -> latest)
+                .orElseThrow().group(1);
     }
 }
