@@ -67,10 +67,15 @@ public class AdminController {
         return "redirect:/admin/users?success";
     }
 
-    // Workaround for @DeleteMapping via post method
-    @PostMapping("/users/delete/{id}")
-    public String deleteUser(@PathVariable Long id) {
-        userService.deleteUserById(id);
+    @PostMapping("/users/{id}/status")
+    public String updateAccountStatus(@PathVariable Long id, @RequestParam boolean active,
+                                      RedirectAttributes redirectAttributes) {
+        try {
+            userService.setAccountActive(id, active);
+            redirectAttributes.addFlashAttribute("accountStatusMessage", active ? "Account reactivated." : "Account deactivated.");
+        } catch (IllegalArgumentException e) {
+            redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
+        }
         return "redirect:/admin/users";
     }
 

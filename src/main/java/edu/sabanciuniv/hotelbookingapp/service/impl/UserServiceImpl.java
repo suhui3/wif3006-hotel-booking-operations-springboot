@@ -10,6 +10,7 @@ import edu.sabanciuniv.hotelbookingapp.repository.CustomerRepository;
 import edu.sabanciuniv.hotelbookingapp.repository.HotelManagerRepository;
 import edu.sabanciuniv.hotelbookingapp.repository.RoleRepository;
 import edu.sabanciuniv.hotelbookingapp.repository.UserRepository;
+import java.time.LocalDateTime;
 import edu.sabanciuniv.hotelbookingapp.service.UserService;
 import jakarta.persistence.EntityNotFoundException;
 import jakarta.transaction.Transactional;
@@ -136,10 +137,18 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    public void deleteUserById(Long id) {
-        log.info("Attempting to delete user with ID: {}", id);
-        userRepository.deleteById(id);
-        log.info("Successfully deleted user with ID: {}", id);
+    @Transactional
+    public void setAccountActive(Long id, boolean active) {
+        User user = userRepository.findForUpdate(id)
+                .orElseThrow(() -> new IllegalArgumentException("This account is unavailable."));
+        RoleType role = user.getRole().getRoleType();
+        if (role != RoleType.CUSTOMER && role != RoleType.HOTEL_MANAGER) {
+            throw new IllegalArgumentException("Only customer and hotel manager accounts can change status.");
+        }
+        if (user.isActive() != active) {
+            user.setActive(active);
+            user.setDeactivatedAt(active ? null : LocalDateTime.now());
+        }
     }
 
     // TODO: 23.07.2023
@@ -177,6 +186,7 @@ public class UserServiceImpl implements UserService {
                 .name(user.getName())
                 .lastName(user.getLastName())
                 .role(user.getRole())
+                .active(user.isActive())
                 .build();
     }
 

@@ -9,6 +9,7 @@
     <div class="container">
         <div class="row">
             <div class="col-md-8 offset-md-2">
+                <div th:if="${param.deactivated}" class="alert alert-danger" role="alert">This account is deactivated.</div>
                 <div th:if="${param.error}">
                     <div class="alert alert-danger">Invalid Email or Password</div>
                 </div>

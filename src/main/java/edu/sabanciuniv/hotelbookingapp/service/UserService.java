@@ -24,7 +24,7 @@ public interface UserService {
 
     void updateLoggedInUser(UserDTO userDTO);
 
-    void deleteUserById(Long id);
+    void setAccountActive(Long id, boolean active);
 
     User resetPassword(ResetPasswordDTO resetPasswordDTO);
 
