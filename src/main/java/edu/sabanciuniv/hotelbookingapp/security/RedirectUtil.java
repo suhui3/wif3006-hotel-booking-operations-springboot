@@ -16,6 +16,8 @@ public class RedirectUtil {
                 return "/search";
             } else if (grantedAuthority.getAuthority().equals("ROLE_HOTEL_MANAGER")) {
                 return "/manager/dashboard";
+            } else if (grantedAuthority.getAuthority().equals("ROLE_HOTEL_STAFF")) {
+                return "/staff/dashboard";
             }
         }
         return null;

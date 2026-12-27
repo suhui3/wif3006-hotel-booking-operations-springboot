@@ -134,6 +134,13 @@ Go to http://localhost:8080 and log in with one of these test accounts (password
 | Customer with demo bookings | `customer2@hotel.com` |
 | Hotel manager (Istanbul hotels) | `manager1@hotel.com` |
 | Hotel manager (Berlin hotels) | `manager2@hotel.com` |
+| Hotel staff (Camel Boutique Hotel Berlin) | `staff1@hotel.com`, `staff2@hotel.com` |
+| Hotel staff (Hotel Adlon Kempinski Berlin) | `staff3@hotel.com` |
+| Hotel staff (The Ritz-Carlton Berlin) | `staff4@hotel.com` |
+| Hotel staff (InterContinental Berlin) | `staff5@hotel.com` |
+| Hotel staff (Swissotel The Bosphorus Istanbul) | `staff6@hotel.com` |
+| Hotel staff (Four Seasons Hotel Istanbul) | `staff7@hotel.com` |
+| Hotel staff (Ciragan Palace Kempinski Istanbul) | `staff8@hotel.com` |
 
 ### 5. Demo data for Module 2
 
@@ -146,6 +153,10 @@ Log in as `manager2@hotel.com` and use **Camel Boutique Hotel Berlin**, a small 
 | 16th to 18th of next month | Both deluxe rooms booked, so blocking room 301 or 302 is rejected | UC-08 |
 | 18th to 24th of next month | Peak season, +30% | UC-07 |
 | Last month and next month | Bookings with stored night prices | UC-10 |
+
+### 6. Demo data for Module 4
+
+Log in as `staff1@hotel.com` or `staff2@hotel.com`. Both work at **Camel Boutique Hotel Berlin**, where rooms 102, 203 and 301 start as Dirty (UC-19 and UC-20). To show a room as Out of Order, log in as `manager2@hotel.com` and block it from today.
 
 ## Team Rules
 
