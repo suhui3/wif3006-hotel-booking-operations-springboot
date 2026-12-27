@@ -81,8 +81,8 @@ class GuestAccountsLoyaltyTest {
         assertNotNull(users.findById(id).orElseThrow().getDeactivatedAt());
         login(MANAGER, "1").andExpect(redirectedUrl("/login?deactivated=true")).andExpect(unauthenticated());
         login(MANAGER, "wrong").andExpect(redirectedUrl("/login?error")).andExpect(unauthenticated());
-        mvc.perform(get("/login").param("deactivated", "true"))
-                .andExpect(content().string(containsString("This account is deactivated.")));
+        mvc.perform(get("/login?deactivated=true"))
+                .andExpect(status().isOk()).andExpect(content().string(containsString("This account is deactivated.")));
 
         mvc.perform(post(route).with(csrf()).with(user(ADMIN).roles("ADMIN")).param("active", "true"))
                 .andExpect(redirectedUrl("/admin/users"));
