@@ -13,9 +13,11 @@ import edu.sabanciuniv.hotelbookingapp.repository.BookingRepository;
 import edu.sabanciuniv.hotelbookingapp.repository.CustomerRepository;
 import edu.sabanciuniv.hotelbookingapp.repository.HotelRepository;
 import edu.sabanciuniv.hotelbookingapp.repository.LoyaltyTransactionRepository;
+import edu.sabanciuniv.hotelbookingapp.repository.PaymentRepository;
 import edu.sabanciuniv.hotelbookingapp.repository.RoleRepository;
 import edu.sabanciuniv.hotelbookingapp.repository.UserRepository;
 import edu.sabanciuniv.hotelbookingapp.service.LoyaltyService;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -34,6 +36,8 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
@@ -59,16 +63,27 @@ class GuestAccountsLoyaltyTest {
     private static final String MANAGER = "manager1@hotel.com";
     private static final String PAYMENT = "/booking/payment";
 
+    private final List<Long> bookingIds = new ArrayList<>();
+
     @Autowired private MockMvc mvc;
     @Autowired private UserRepository users;
     @Autowired private CustomerRepository customers;
     @Autowired private BookingRepository bookings;
+    @Autowired private PaymentRepository payments;
     @Autowired private HotelRepository hotels;
     @Autowired private LoyaltyTransactionRepository transactions;
     @Autowired private LoyaltyService loyalty;
     @Autowired private JdbcTemplate jdbc;
     @Autowired private RoleRepository roles;
     @Autowired private PasswordEncoder passwordEncoder;
+
+    // The other test classes share this database, and some of them delete the hotel booked here
+    @AfterEach
+    void deleteBookings() {
+        payments.deleteAll(payments.findAll().stream()
+                .filter(payment -> bookingIds.contains(payment.getBooking().getId())).toList());
+        bookings.deleteAllById(bookingIds);
+    }
 
     @Test
     void adminCanDeactivateAndReactivateWithoutDeletingTheAccount() throws Exception {
@@ -163,6 +178,7 @@ class GuestAccountsLoyaltyTest {
         LocalDate checkin = LocalDate.now().minusMonths(4);
         Booking stay = bookings.save(Booking.builder().customer(customer).status(BookingStatus.CHECKED_OUT)
                 .checkinDate(checkin).checkoutDate(checkin.plusDays(7)).build());
+        bookingIds.add(stay.getId());
         CountDownLatch start = new CountDownLatch(1);
         var executor = Executors.newFixedThreadPool(2);
         try {
@@ -195,6 +211,7 @@ class GuestAccountsLoyaltyTest {
 
         Booking incomplete = bookings.save(Booking.builder().customer(customer).status(BookingStatus.CONFIRMED)
                 .checkinDate(checkin).checkoutDate(checkin.plusDays(1)).build());
+        bookingIds.add(incomplete.getId());
         assertThrows(IllegalArgumentException.class, () -> loyalty.awardForStay(id, incomplete.getId(), 1));
         assertEquals(1000, loyalty.getSummary(id).balance());
     }
@@ -254,6 +271,7 @@ class GuestAccountsLoyaltyTest {
         var success = mvc.perform(pay(session, "4111111111111111", "500"))
                 .andExpect(redirectedUrl("/booking/confirmation")).andReturn();
         BookingDTO booking = (BookingDTO) success.getFlashMap().get("bookingDTO");
+        bookingIds.add(booking.getId());
         assertEquals(new BigDecimal("25.00"), booking.getDiscountAmount());
         assertEquals(0, loyalty.getSummary(customerId).balance());
         assertEquals(500, loyalty.getSummary(customerId).lifetimePoints());
@@ -278,6 +296,7 @@ class GuestAccountsLoyaltyTest {
     private void awardAnotherStay(Customer customer, LocalDate checkin, int nights) {
         Booking stay = bookings.save(Booking.builder().customer(customer).status(BookingStatus.CHECKED_OUT)
                 .checkinDate(checkin).checkoutDate(checkin.plusDays(nights)).build());
+        bookingIds.add(stay.getId());
         loyalty.awardForStay(customer.getId(), stay.getId(), nights);
     }
 
