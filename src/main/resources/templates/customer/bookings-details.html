@@ -20,17 +20,21 @@
                         <h3 class="mb-2" th:text="${bookingDTO.hotelName}">Hotel</h3>
                         <p class="small mb-4" th:text="${bookingDTO.hotelAddress.addressLine + ', ' + bookingDTO.hotelAddress.city + ', ' + bookingDTO.hotelAddress.country}"></p>
                         <div class="row text-center my-5">
-                            <div class="col-md-4">
+                            <div class="col-md-3">
                                 <h5>Check-in</h5>
                                 <p th:text="${bookingDTO.checkinDate}"></p>
                             </div>
-                            <div class="col-md-4">
+                            <div class="col-md-3">
                                 <h5>Check-out</h5>
                                 <p th:text="${bookingDTO.checkoutDate}"></p>
                             </div>
-                            <div class="col-md-4">
+                            <div class="col-md-3">
                                 <h5>Duration</h5>
                                 <p th:text="${days} + ' night(s)'"></p>
+                            </div>
+                            <div class="col-md-3">
+                                <h5>Booking Status</h5>
+                                <p th:text="${bookingDTO.status}"></p>
                             </div>
                         </div>
                         <h5>Rooms:</h5>
