@@ -1,6 +1,7 @@
 package edu.sabanciuniv.hotelbookingapp.model;
 
 import edu.sabanciuniv.hotelbookingapp.model.enums.BookingStatus;
+import edu.sabanciuniv.hotelbookingapp.model.enums.BookingStatusTrigger;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.ColumnDefault;
@@ -44,6 +45,29 @@ public class Booking {
 
     @Column(nullable = false)
     private LocalDate checkoutDate;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = true)
+    private BookingStatusTrigger lastStatusTrigger;
+
+    @Column(nullable = true)
+    private LocalDateTime statusChangedAt;
+
+    @Column(nullable = true)
+    private LocalDateTime checkedInAt;
+
+    @Column(nullable = true)
+    private LocalDateTime checkedOutAt;
+
+    @Column(nullable = true)
+    private LocalDateTime cancelledAt;
+
+    // Hibernate rejects a save if someone else changed the booking after it was read.
+    // The column default gives bookings made before this column existed a version.
+    @Version
+    @Column(nullable = false)
+    @ColumnDefault("0")
+    private long version;
 
     // The column default keeps bookings made before this column existed as CONFIRMED
     @Enumerated(EnumType.STRING)

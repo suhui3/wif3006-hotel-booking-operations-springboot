@@ -1,5 +1,7 @@
 package edu.sabanciuniv.hotelbookingapp.model.dto;
 
+import edu.sabanciuniv.hotelbookingapp.model.enums.BookingStatus;
+import edu.sabanciuniv.hotelbookingapp.model.enums.BookingStatusTrigger;
 import edu.sabanciuniv.hotelbookingapp.model.enums.PaymentMethod;
 import edu.sabanciuniv.hotelbookingapp.model.enums.PaymentStatus;
 import lombok.AllArgsConstructor;
@@ -35,5 +37,11 @@ public class BookingDTO {
     private String customerEmail;
     private PaymentStatus paymentStatus;
     private PaymentMethod paymentMethod;
-    
+    private BookingStatus status;
+    private LocalDateTime checkedInAt;
+    private LocalDateTime checkedOutAt;
+    private LocalDateTime cancelledAt;
+    private LocalDateTime statusChangedAt;
+    private BookingStatusTrigger lastStatusTrigger;
+
 }

@@ -9,10 +9,12 @@ import edu.sabanciuniv.hotelbookingapp.model.dto.RoomDTO;
 import edu.sabanciuniv.hotelbookingapp.service.BookingService;
 import edu.sabanciuniv.hotelbookingapp.service.HotelService;
 import edu.sabanciuniv.hotelbookingapp.service.UserService;
+import edu.sabanciuniv.hotelbookingapp.model.enums.BookingStatus;
 import jakarta.persistence.EntityNotFoundException;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -143,6 +145,10 @@ public class HotelManagerController {
             LocalDate checkoutDate = bookingDTO.getCheckoutDate();
             long durationDays = ChronoUnit.DAYS.between(checkinDate, checkoutDate);
             model.addAttribute("days", durationDays);
+            
+            List<BookingStatus> allowedNextStatuses = bookingService.getAllowedNextStatusesForManager(bookingDTO);
+            model.addAttribute("allowedNextStatuses", allowedNextStatuses);
+
 
             return "hotelmanager/bookings-details";
         } catch (EntityNotFoundException e) {
@@ -160,4 +166,33 @@ public class HotelManagerController {
         String username = SecurityContextHolder.getContext().getAuthentication().getName();
         return userService.findUserByUsername(username).getHotelManager().getId();
     }
+
+    private Long getCurrentUserId() {
+        String username = SecurityContextHolder.getContext().getAuthentication().getName();
+        return userService.findUserByUsername(username).getId();
+    }
+
+    @PostMapping("/bookings/{id}/status")
+    public String updateBookingStatus(
+        @PathVariable Long id,
+        @RequestParam BookingStatus newStatus,
+        RedirectAttributes redirectAttributes
+    ){
+        Long userId = getCurrentUserId();
+        try{
+            if (newStatus == BookingStatus.NO_SHOW) {
+                bookingService.markNoShow(id, userId);
+            } else {
+                bookingService.changeStatus(id, newStatus, userId);
+            }
+            redirectAttributes.addFlashAttribute("successMessage", "Booking status updated to " + newStatus);
+        }catch(OptimisticLockingFailureException error){
+            redirectAttributes.addFlashAttribute("errorMessage",
+                    "Someone else changed this booking. Check its status and try again.");
+        }catch(EntityNotFoundException | IllegalStateException | IllegalArgumentException error){
+            redirectAttributes.addFlashAttribute("errorMessage", error.getMessage());
+        }
+        return "redirect:/manager/bookings/"+id;
+    }
+
 }

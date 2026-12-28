@@ -34,6 +34,7 @@ public class TestDataInitializer implements CommandLineRunner {
     private final RoomPricingDemoData roomPricingDemoData;
     private final StaffDemoData staffDemoData;
     private final GuestLoyaltyDemoData guestLoyaltyDemoData;
+    private final BookingStatusDemoData bookingStatusDemoData;
 
     @Override
     @Transactional
@@ -192,6 +193,10 @@ public class TestDataInitializer implements CommandLineRunner {
                 log.info("Module 4 demo data persisted");
 
                 guestLoyaltyDemoData.create(customerRole, hotelIst1);
+                log.info("Module 1 demo data persisted");
+
+                bookingStatusDemoData.create(c1, hotelIst1);
+                log.info("Module 3 demo data persisted");
             } else {
                 log.info("Test data persistence is not required");
             }
