@@ -7,7 +7,6 @@ import edu.sabanciuniv.hotelbookingapp.model.dto.HotelDTO;
 import edu.sabanciuniv.hotelbookingapp.model.dto.HotelRegistrationDTO;
 import edu.sabanciuniv.hotelbookingapp.model.dto.RoomDTO;
 import edu.sabanciuniv.hotelbookingapp.service.BookingService;
-import edu.sabanciuniv.hotelbookingapp.service.BookingStatusService;
 import edu.sabanciuniv.hotelbookingapp.service.HotelService;
 import edu.sabanciuniv.hotelbookingapp.service.UserService;
 import edu.sabanciuniv.hotelbookingapp.model.enums.BookingStatus;
@@ -35,7 +34,6 @@ public class HotelManagerController {
     private final HotelService hotelService;
     private final UserService userService;
     private final BookingService bookingService;
-    private final BookingStatusService bookingStatusService;
 
     @GetMapping("/dashboard")
     public String dashboard() {
@@ -147,7 +145,7 @@ public class HotelManagerController {
             long durationDays = ChronoUnit.DAYS.between(checkinDate, checkoutDate);
             model.addAttribute("days", durationDays);
             
-            List<BookingStatus> allowedNextStatuses = bookingStatusService.getAllowedNextStatuses(bookingDTO.getBookingStatus());
+            List<BookingStatus> allowedNextStatuses = bookingService.getAllowedNextStatuses(bookingDTO.getBookingStatus());
             model.addAttribute("allowedNextStatuses", allowedNextStatuses);
 
 
@@ -176,7 +174,7 @@ public class HotelManagerController {
     ){
         Long managerId = getCurrentManagerId();
         try{
-            BookingDTO updatedBooking = bookingStatusService.updateStatusByManager(id, managerId, newStatus);
+            BookingDTO updatedBooking = bookingService.changeStatus(id, managerId, newStatus);
             redirectAttributes.addFlashAttribute(
                     "successMessage",
                     "Booking status updated to " + updatedBooking.getBookingStatus()

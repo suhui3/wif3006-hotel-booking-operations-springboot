@@ -3,6 +3,7 @@ package edu.sabanciuniv.hotelbookingapp.service;
 import edu.sabanciuniv.hotelbookingapp.model.Booking;
 import edu.sabanciuniv.hotelbookingapp.model.dto.BookingDTO;
 import edu.sabanciuniv.hotelbookingapp.model.dto.BookingInitiationDTO;
+import edu.sabanciuniv.hotelbookingapp.model.enums.BookingStatus;
 
 import java.util.List;
 
@@ -34,4 +35,9 @@ public interface BookingService {
 
     BookingDTO mapBookingModelToBookingDto(Booking booking);
 
+    BookingDTO changeStatus(Long bookingId, Long actorUserId, BookingStatus newStatus);
+
+    boolean markNoShowByScheduler(Long bookingId);
+
+    List<BookingStatus> getAllowedNextStatuses(BookingStatus currentStatus);
 }

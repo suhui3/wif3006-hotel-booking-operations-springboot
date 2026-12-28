@@ -51,7 +51,17 @@ public class Booking {
     private BookingStatusTrigger lastStatusTrigger;
 
     @Column(nullable = true)
-    private LocalDateTime lastStatusUpdatedAt;
+    private LocalDateTime statusChangedAt;
+
+    @Column(nullable = true)
+    private LocalDateTime checkedInAt;
+
+    @Column(nullable = true)
+    private LocalDateTime checkedOutAt;
+
+    @Column(nullable = true)
+    private LocalDateTime cancelledAt;
+    
 
     // The column default keeps bookings made before this column existed as CONFIRMED
     @Enumerated(EnumType.STRING)

@@ -8,7 +8,7 @@ import org.springframework.stereotype.Component;
 import edu.sabanciuniv.hotelbookingapp.model.Booking;
 import edu.sabanciuniv.hotelbookingapp.model.enums.BookingStatus;
 import edu.sabanciuniv.hotelbookingapp.repository.BookingRepository;
-import edu.sabanciuniv.hotelbookingapp.service.BookingStatusService;
+import edu.sabanciuniv.hotelbookingapp.service.BookingService;
 import java.util.List;
 import lombok.extern.slf4j.Slf4j;
 import lombok.RequiredArgsConstructor;
@@ -18,7 +18,7 @@ import lombok.RequiredArgsConstructor;
 @Slf4j
 public class noShowScheduler {
     private final BookingRepository bookingRepository;
-    private final BookingStatusService bookingStatusService;
+    private final BookingService bookingService;
 
     @Scheduled(cron = "0 0 1 * * ?", zone = "Asia/Kuala_Lumpur")
     //@Scheduled(fixedRate = 15000)
@@ -34,7 +34,7 @@ public class noShowScheduler {
         int failed = 0;
         for (Booking booking: overdueBookings){
             try{
-                boolean success = bookingStatusService.markNoShowByScheduler(booking.getId());
+                boolean success = bookingService.markNoShowByScheduler(booking.getId());
                 if(success){
                     updated++;
                 }else{
