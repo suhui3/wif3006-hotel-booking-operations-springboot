@@ -2,6 +2,7 @@ package edu.sabanciuniv.hotelbookingapp.service.scheduler;
 
 import java.time.LocalDate;
 
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
@@ -9,6 +10,7 @@ import edu.sabanciuniv.hotelbookingapp.model.Booking;
 import edu.sabanciuniv.hotelbookingapp.model.enums.BookingStatus;
 import edu.sabanciuniv.hotelbookingapp.repository.BookingRepository;
 import edu.sabanciuniv.hotelbookingapp.service.BookingService;
+import jakarta.persistence.EntityNotFoundException;
 import java.util.List;
 import lombok.extern.slf4j.Slf4j;
 import lombok.RequiredArgsConstructor;
@@ -34,12 +36,13 @@ public class noShowScheduler {
         int failed = 0;
         for (Booking booking: overdueBookings){
             try{
-                boolean success = bookingService.markNoShowByScheduler(booking.getId());
-                if(success){
-                    updated++;
-                }else{
-                    skipped++;
-                }
+                // Each call has its own transaction, because this method has none
+                bookingService.markNoShow(booking.getId(), null);
+                updated++;
+            }catch(IllegalStateException | EntityNotFoundException | OptimisticLockingFailureException error){
+                // The booking was changed or deleted after the query above, for example by a check-in
+                skipped++;
+                log.info("Skipped booking ID : {}: {}", booking.getId(), error.getMessage());
             }catch(Exception error){
                 failed++;
                 log.error("Failed to mark booking ID : {} as NO_SHOW: {}", booking.getId(), error.getMessage());

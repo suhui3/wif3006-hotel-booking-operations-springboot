@@ -61,7 +61,13 @@ public class Booking {
 
     @Column(nullable = true)
     private LocalDateTime cancelledAt;
-    
+
+    // Hibernate rejects a save if someone else changed the booking after it was read.
+    // The column default gives bookings made before this column existed a version.
+    @Version
+    @Column(nullable = false)
+    @ColumnDefault("0")
+    private long version;
 
     // The column default keeps bookings made before this column existed as CONFIRMED
     @Enumerated(EnumType.STRING)

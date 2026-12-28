@@ -35,11 +35,27 @@ public interface BookingService {
 
     BookingDTO mapBookingModelToBookingDto(Booking booking);
 
-    BookingDTO changeStatus(Long bookingId, Long actorUserId, BookingStatus newStatus);
+    /**
+     * Changes the status for the customer of the booking, or for a manager or staff member of its hotel.
+     * Who may make which change, and when, is in BookingStatusRules.
+     *
+     * @throws jakarta.persistence.EntityNotFoundException if the booking does not exist or is not theirs
+     * @throws IllegalStateException if the change is not allowed
+     * @throws org.springframework.dao.OptimisticLockingFailureException if someone else changed the booking meanwhile
+     */
+    BookingDTO changeStatus(Long bookingId, BookingStatus newStatus, Long actorUserId);
 
-    boolean markNoShowByScheduler(Long bookingId);
+    /**
+     * Marks a booking as no-show, with the same checks and exceptions as changeStatus.
+     *
+     * @param managerUserId the manager's user id, or null for the daily job
+     */
+    void markNoShow(Long bookingId, Long managerUserId);
 
-    List<BookingStatus> getAllowedNextStatusesForManager(BookingStatus currentStatus);
+    /**
+     * The statuses a manager can choose today.
+     */
+    List<BookingStatus> getAllowedNextStatusesForManager(BookingDTO booking);
 
     List<BookingDTO> findByHotelAndStatus(Long hotelId, BookingStatus status);
 }

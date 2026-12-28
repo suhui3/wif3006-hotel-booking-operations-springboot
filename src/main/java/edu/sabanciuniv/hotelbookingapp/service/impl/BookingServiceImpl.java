@@ -1,5 +1,6 @@
 package edu.sabanciuniv.hotelbookingapp.service.impl;
 
+import edu.sabanciuniv.hotelbookingapp.domain.BookingStatusRules;
 import edu.sabanciuniv.hotelbookingapp.exception.PriceChangedException;
 import edu.sabanciuniv.hotelbookingapp.model.*;
 import edu.sabanciuniv.hotelbookingapp.model.dto.AddressDTO;
@@ -13,7 +14,6 @@ import edu.sabanciuniv.hotelbookingapp.model.enums.PaymentStatus;
 import edu.sabanciuniv.hotelbookingapp.repository.BookingRepository;
 import edu.sabanciuniv.hotelbookingapp.service.*;
 import jakarta.persistence.EntityNotFoundException;
-import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -22,7 +22,6 @@ import org.springframework.stereotype.Service;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -39,6 +38,9 @@ public class BookingServiceImpl implements BookingService {
     private final CustomerService customerService;
     private final HotelService hotelService;
     private final LoyaltyService loyaltyService;
+    private final StaffService staffService;
+
+    private final BookingStatusRules statusRules = new BookingStatusRules();
 
 
     @Override
@@ -188,6 +190,11 @@ public class BookingServiceImpl implements BookingService {
                 .paymentStatus(booking.getPayment().getPaymentStatus())
                 .paymentMethod(booking.getPayment().getPaymentMethod())
                 .status(booking.getStatus())
+                .checkedInAt(booking.getCheckedInAt())
+                .checkedOutAt(booking.getCheckedOutAt())
+                .cancelledAt(booking.getCancelledAt())
+                .statusChangedAt(booking.getStatusChangedAt())
+                .lastStatusTrigger(booking.getLastStatusTrigger())
                 .build();
     }
 
@@ -215,20 +222,42 @@ public class BookingServiceImpl implements BookingService {
 
     @Override
     @Transactional
-    public BookingDTO changeStatus(Long bookingId, Long managerId, BookingStatus newStatus) {
-        if (newStatus == null){
-            throw new IllegalArgumentException("New booking status cannot be null");
+    public BookingDTO changeStatus(Long bookingId, BookingStatus newStatus, Long actorUserId) {
+        if (newStatus == null) {
+            throw new IllegalArgumentException("Select a booking status");
         }
-        Booking booking = bookingRepository.findBookingByIdAndHotel_HotelManagerId(bookingId, managerId)
-        .orElseThrow(()->new EntityNotFoundException("Booking not found with ID: "+bookingId+" for manager ID: "+managerId));
+        Booking booking = findBooking(bookingId);
+        return mapBookingModelToBookingDto(applyStatus(booking, newStatus, findTrigger(booking, actorUserId)));
+    }
 
-        BookingStatus currentStatus = booking.getStatus();
-        if(!currentStatus.canChangeTo(newStatus)){
-            throw new IllegalStateException();
-        }
+    @Override
+    @Transactional
+    public void markNoShow(Long bookingId, Long managerUserId) {
+        Booking booking = findBooking(bookingId);
+        applyStatus(booking, BookingStatus.NO_SHOW,
+                managerUserId == null ? BookingStatusTrigger.SCHEDULER : findTrigger(booking, managerUserId));
+    }
+
+    @Override
+    public List<BookingStatus> getAllowedNextStatusesForManager(BookingDTO booking) {
+        return statusRules.allowedNextStatuses(booking.getStatus(), BookingStatusTrigger.MANAGER,
+                booking.getCheckinDate(), booking.getCheckoutDate(), LocalDate.now());
+    }
+
+    private Booking findBooking(Long bookingId) {
+        return bookingRepository.findById(bookingId).orElseThrow(() -> bookingNotFound(bookingId));
+    }
+
+    private EntityNotFoundException bookingNotFound(Long bookingId) {
+        return new EntityNotFoundException("Booking not found with ID: " + bookingId);
+    }
+
+    // The only place that changes the status of a saved booking
+    private Booking applyStatus(Booking booking, BookingStatus newStatus, BookingStatusTrigger trigger) {
+        statusRules.checkChange(booking.getStatus(), newStatus, trigger,
+                booking.getCheckinDate(), booking.getCheckoutDate(), LocalDate.now());
 
         LocalDateTime now = LocalDateTime.now();
-
         booking.setStatus(newStatus);
         switch (newStatus) {
             case CHECKED_IN -> booking.setCheckedInAt(now);
@@ -236,51 +265,32 @@ public class BookingServiceImpl implements BookingService {
             case CANCELLED -> booking.setCancelledAt(now);
             default -> {}
         }
-        booking.setLastStatusTrigger(BookingStatusTrigger.MANAGER);
+        booking.setLastStatusTrigger(trigger);
         booking.setStatusChangedAt(now);
-
-        Booking updatedBooking = bookingRepository.save(booking);
-
-        return mapBookingModelToBookingDto(updatedBooking);
+        // Flush now, so that a change made by someone else is found here and not after the caller has continued
+        return bookingRepository.saveAndFlush(booking);
     }
 
-    private List<BookingStatus> getAllowedNextStatuses(BookingStatus currentStatus) {
-        if(currentStatus == null){
-            return List.of();
+    // A user without a link to the booking gets the same error as for a booking that does not exist
+    private BookingStatusTrigger findTrigger(Booking booking, Long actorUserId) {
+        if (booking.getCustomer().getUser().getId().equals(actorUserId)) {
+            return BookingStatusTrigger.CUSTOMER;
         }
-        return Arrays.stream(BookingStatus.values()).filter(currentStatus::canChangeTo).toList();
+        if (booking.getHotel().getHotelManager().getUser().getId().equals(actorUserId)) {
+            return BookingStatusTrigger.MANAGER;
+        }
+        if (worksAtHotel(actorUserId, booking.getHotel().getId())) {
+            return BookingStatusTrigger.STAFF;
+        }
+        throw bookingNotFound(booking.getId());
     }
 
-    @Override
-    public List<BookingStatus> getAllowedNextStatusesForManager(BookingStatus currentStatus) {
-        return getAllowedNextStatuses(currentStatus).stream()
-            .filter(s -> s == BookingStatus.NO_SHOW || s == BookingStatus.CANCELLED)
-            .toList();
-    }
-
-
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
-    @Override
-    public boolean markNoShowByScheduler(Long bookingId) {
-        Booking booking = bookingRepository.findById(bookingId).orElse(null);
-        // skip if booking not found
-        if(booking == null){
+    private boolean worksAtHotel(Long userId, Long hotelId) {
+        try {
+            return staffService.findHotelIdByUserId(userId).equals(hotelId);
+        } catch (EntityNotFoundException e) {
             return false;
         }
-        // skip if booking status is not confirm or cannot change to noShow
-        BookingStatus currentStatus = booking.getStatus();
-        if(currentStatus != BookingStatus.CONFIRMED
-            || !currentStatus.canChangeTo(BookingStatus.NO_SHOW)
-        ){
-            return false;
-        }
-
-        //update to no_show
-        booking.setStatus(BookingStatus.NO_SHOW);
-        booking.setLastStatusTrigger(BookingStatusTrigger.SCHEDULER);
-        booking.setStatusChangedAt(LocalDateTime.now());
-        bookingRepository.save(booking);
-        return true;
     }
 
     @Override
