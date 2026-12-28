@@ -1,7 +1,6 @@
 package edu.sabanciuniv.hotelbookingapp.service.impl;
 
 import java.util.List;
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Arrays;
 import org.springframework.stereotype.Service;
@@ -32,6 +31,7 @@ public class BookingStatusServiceImpl implements BookingStatusService {
     private final BookingService bookingService;
 
     @Override
+    @Transactional
     public BookingDTO updateStatusByManager(Long bookingId, Long managerId, BookingStatus newStatus) {
         if (newStatus == null){
             throw new IllegalArgumentException("New booking status cannot be null");
