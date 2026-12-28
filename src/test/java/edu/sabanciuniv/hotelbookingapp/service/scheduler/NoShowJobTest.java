@@ -20,11 +20,11 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(OutputCaptureExtension.class)
-class NoShowSchedulerTest {
+class NoShowJobTest {
 
     private final BookingRepository bookingRepository = mock(BookingRepository.class);
     private final BookingService bookingService = mock(BookingService.class);
-    private final noShowScheduler job = new noShowScheduler(bookingRepository, bookingService);
+    private final NoShowJob job = new NoShowJob(bookingRepository, bookingService);
 
     @Test
     void oneFailureDoesNotStopTheOtherBookings(CapturedOutput output) {

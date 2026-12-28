@@ -1,10 +1,9 @@
 package edu.sabanciuniv.hotelbookingapp.model.dto;
+
 import edu.sabanciuniv.hotelbookingapp.model.enums.BookingStatus;
 import edu.sabanciuniv.hotelbookingapp.model.enums.BookingStatusTrigger;
 import edu.sabanciuniv.hotelbookingapp.model.enums.PaymentMethod;
 import edu.sabanciuniv.hotelbookingapp.model.enums.PaymentStatus;
-import jakarta.persistence.Column;
-import jakarta.persistence.Enumerated;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;

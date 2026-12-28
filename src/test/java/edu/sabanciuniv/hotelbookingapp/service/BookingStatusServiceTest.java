@@ -12,7 +12,7 @@ import edu.sabanciuniv.hotelbookingapp.repository.BookingRepository;
 import edu.sabanciuniv.hotelbookingapp.repository.HotelRepository;
 import edu.sabanciuniv.hotelbookingapp.repository.PaymentRepository;
 import edu.sabanciuniv.hotelbookingapp.repository.UserRepository;
-import edu.sabanciuniv.hotelbookingapp.service.scheduler.noShowScheduler;
+import edu.sabanciuniv.hotelbookingapp.service.scheduler.NoShowJob;
 import jakarta.persistence.EntityNotFoundException;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -52,7 +52,7 @@ class BookingStatusServiceTest {
     @Autowired
     private PaymentService paymentService;
     @Autowired
-    private noShowScheduler noShowJob;
+    private NoShowJob noShowJob;
     @Autowired
     private BookingRepository bookingRepository;
     @Autowired

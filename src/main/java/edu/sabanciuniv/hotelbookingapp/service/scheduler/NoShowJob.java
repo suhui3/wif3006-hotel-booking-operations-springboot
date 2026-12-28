@@ -18,12 +18,13 @@ import lombok.RequiredArgsConstructor;
 @Component
 @RequiredArgsConstructor
 @Slf4j
-public class noShowScheduler {
+public class NoShowJob {
     private final BookingRepository bookingRepository;
     private final BookingService bookingService;
 
-    @Scheduled(cron = "0 0 1 * * ?", zone = "Asia/Kuala_Lumpur")
-    //@Scheduled(fixedRate = 15000)
+    // Every day at 01:00 in the time zone of the server, which LocalDate.now() uses too.
+    // Set booking.no-show.cron to run it at another time, for example in a demo.
+    @Scheduled(cron = "${booking.no-show.cron:0 0 1 * * ?}")
     public void detectAndMarkNoShowBookings(){
         List<Booking> overdueBookings = bookingRepository.findByStatusAndCheckinDateBefore(BookingStatus.CONFIRMED, LocalDate.now());
         if(overdueBookings.isEmpty()){

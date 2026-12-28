@@ -159,6 +159,16 @@ Log in as `manager2@hotel.com` and use **Camel Boutique Hotel Berlin**, a small 
 
 Log in as `staff1@hotel.com` or `staff2@hotel.com`. Both work at **Camel Boutique Hotel Berlin**, where rooms 102, 203 and 301 start as Dirty (UC-19 and UC-20). To show a room as Out of Order, log in as `manager2@hotel.com` and block it from today.
 
+### 7. Demo data for Module 3
+
+Log in as `manager1@hotel.com`. `customer1@hotel.com` has one booking in each status at **Swissotel The Bosphorus Istanbul** (UC-11). The dates are counted from the day the database was created.
+
+One more Confirmed booking had its check-in yesterday. Mark it as no-show on its page, or let the daily job do it (UC-15). The job runs at 01:00. To run it every minute for a demo, start the app with this environment variable:
+
+```sh
+BOOKING_NOSHOW_CRON="0 * * * * ?" ./mvnw spring-boot:run
+```
+
 ## Team Rules
 
 - After pulling changes to models, enums or seed data, check the PR for any database reset requirements. Module 1 upgrades existing schemas in place. Use a fresh database if you want the new loyalty demo account, which is seeded only on first startup.

@@ -6,4 +6,5 @@ import edu.sabanciuniv.hotelbookingapp.model.User;
 public interface HotelManagerService {
 
     HotelManager findByUser(User user);
+
 }
