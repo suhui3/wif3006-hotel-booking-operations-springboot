@@ -159,6 +159,15 @@ Log in as `manager2@hotel.com` and use **Camel Boutique Hotel Berlin**, a small 
 
 Log in as `staff1@hotel.com` or `staff2@hotel.com`. Both work at **Camel Boutique Hotel Berlin**, where rooms 102, 203 and 301 start as Dirty (UC-19 and UC-20). To show a room as Out of Order, log in as `manager2@hotel.com` and block it from today.
 
+For arrivals and departures (UC-16 to UC-18), log in as `staff8@hotel.com`, who works at **Ciragan Palace Kempinski Istanbul**. The dates are counted from the day the database was created, so reset the database on the day of a demo.
+
+| When | What is there | Shows |
+|---|---|---|
+| Today | Aisha Rahman arrives (1 room), Daniel Lee arrives (2 rooms) | UC-16, UC-17 |
+| Today | Priya Nair leaves room 205 | UC-16, UC-18 |
+| Yesterday | Marco Rossi should have left room 301 | UC-16 (Overdue), UC-18 |
+| Tomorrow | Aisha Rahman arrives again (1 suite) | UC-16 (another date) |
+
 ### 7. Demo data for Module 3
 
 Log in as `manager1@hotel.com`. `customer1@hotel.com` has one booking in each status at **Swissotel The Bosphorus Istanbul** (UC-11). The dates are counted from the day the database was created.
