@@ -187,7 +187,7 @@ public class BookingServiceImpl implements BookingService {
                 .customerEmail(customerUser.getUsername())
                 .paymentStatus(booking.getPayment().getPaymentStatus())
                 .paymentMethod(booking.getPayment().getPaymentMethod())
-                .bookingStatus(booking.getStatus())
+                .status(booking.getStatus())
                 .build();
     }
 
@@ -244,13 +244,20 @@ public class BookingServiceImpl implements BookingService {
         return mapBookingModelToBookingDto(updatedBooking);
     }
 
-    @Override
-    public List<BookingStatus> getAllowedNextStatuses(BookingStatus currentStatus) {
+    private List<BookingStatus> getAllowedNextStatuses(BookingStatus currentStatus) {
         if(currentStatus == null){
             return List.of();
         }
         return Arrays.stream(BookingStatus.values()).filter(currentStatus::canChangeTo).toList();
     }
+
+    @Override
+    public List<BookingStatus> getAllowedNextStatusesForManager(BookingStatus currentStatus) {
+        return getAllowedNextStatuses(currentStatus).stream()
+            .filter(s -> s == BookingStatus.NO_SHOW || s == BookingStatus.CANCELLED)
+            .toList();
+    }
+
 
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     @Override
@@ -274,5 +281,12 @@ public class BookingServiceImpl implements BookingService {
         booking.setStatusChangedAt(LocalDateTime.now());
         bookingRepository.save(booking);
         return true;
+    }
+
+    @Override
+    public List<BookingDTO> findByHotelAndStatus(Long hotelId, BookingStatus status) {
+        return bookingRepository.findByHotelIdAndStatus(hotelId, status).stream()
+                .map(this::mapBookingModelToBookingDto)
+                .collect(Collectors.toList());
     }
 }

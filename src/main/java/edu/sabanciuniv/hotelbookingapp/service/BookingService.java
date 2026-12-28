@@ -39,5 +39,7 @@ public interface BookingService {
 
     boolean markNoShowByScheduler(Long bookingId);
 
-    List<BookingStatus> getAllowedNextStatuses(BookingStatus currentStatus);
+    List<BookingStatus> getAllowedNextStatusesForManager(BookingStatus currentStatus);
+
+    List<BookingDTO> findByHotelAndStatus(Long hotelId, BookingStatus status);
 }

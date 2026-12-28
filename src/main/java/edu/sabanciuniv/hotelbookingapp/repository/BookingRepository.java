@@ -21,4 +21,6 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
     Optional<Booking> findBookingByIdAndHotel_HotelManagerId(Long bookingId, Long hotelManagerId);
 
     List<Booking> findByStatusAndCheckinDateBefore(BookingStatus status, LocalDate date);
+
+    List<Booking> findByHotelIdAndStatus(Long hotelId, BookingStatus status);
 }

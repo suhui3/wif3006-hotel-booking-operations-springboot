@@ -145,7 +145,7 @@ public class HotelManagerController {
             long durationDays = ChronoUnit.DAYS.between(checkinDate, checkoutDate);
             model.addAttribute("days", durationDays);
             
-            List<BookingStatus> allowedNextStatuses = bookingService.getAllowedNextStatuses(bookingDTO.getBookingStatus());
+            List<BookingStatus> allowedNextStatuses = bookingService.getAllowedNextStatusesForManager(bookingDTO.getStatus());
             model.addAttribute("allowedNextStatuses", allowedNextStatuses);
 
 
@@ -177,7 +177,7 @@ public class HotelManagerController {
             BookingDTO updatedBooking = bookingService.changeStatus(id, managerId, newStatus);
             redirectAttributes.addFlashAttribute(
                     "successMessage",
-                    "Booking status updated to " + updatedBooking.getBookingStatus()
+                    "Booking status updated to " + updatedBooking.getStatus()
             );
         }catch(EntityNotFoundException | IllegalStateException | IllegalArgumentException error){
             redirectAttributes.addFlashAttribute("errorMessage", error.getMessage());
