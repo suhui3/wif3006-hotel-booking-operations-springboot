@@ -7,8 +7,10 @@ import edu.sabanciuniv.hotelbookingapp.model.dto.HotelDTO;
 import edu.sabanciuniv.hotelbookingapp.model.dto.HotelRegistrationDTO;
 import edu.sabanciuniv.hotelbookingapp.model.dto.RoomDTO;
 import edu.sabanciuniv.hotelbookingapp.service.BookingService;
+import edu.sabanciuniv.hotelbookingapp.service.BookingStatusService;
 import edu.sabanciuniv.hotelbookingapp.service.HotelService;
 import edu.sabanciuniv.hotelbookingapp.service.UserService;
+import edu.sabanciuniv.hotelbookingapp.model.enums.BookingStatus;
 import jakarta.persistence.EntityNotFoundException;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -33,6 +35,7 @@ public class HotelManagerController {
     private final HotelService hotelService;
     private final UserService userService;
     private final BookingService bookingService;
+    private final BookingStatusService bookingStatusService;
 
     @GetMapping("/dashboard")
     public String dashboard() {
@@ -143,6 +146,10 @@ public class HotelManagerController {
             LocalDate checkoutDate = bookingDTO.getCheckoutDate();
             long durationDays = ChronoUnit.DAYS.between(checkinDate, checkoutDate);
             model.addAttribute("days", durationDays);
+            
+            List<BookingStatus> allowedNextStatuses = bookingStatusService.getAllowedNextStatuses(bookingDTO.getBookingStatus());
+            model.addAttribute("allowedNextStatuses", allowedNextStatuses);
+
 
             return "hotelmanager/bookings-details";
         } catch (EntityNotFoundException e) {
@@ -160,4 +167,24 @@ public class HotelManagerController {
         String username = SecurityContextHolder.getContext().getAuthentication().getName();
         return userService.findUserByUsername(username).getHotelManager().getId();
     }
+
+    @PostMapping("/bookings/{id}/status")
+    public String updateBookingStatus(
+        @PathVariable Long id,
+        @RequestParam BookingStatus newStatus,
+        RedirectAttributes redirectAttributes
+    ){
+        Long managerId = getCurrentManagerId();
+        try{
+            BookingDTO updatedBooking = bookingStatusService.updateStatusByManager(id, managerId, newStatus);
+            redirectAttributes.addFlashAttribute(
+                    "successMessage",
+                    "Booking status updated to " + updatedBooking.getBookingStatus()
+            );
+        }catch(EntityNotFoundException | IllegalStateException | IllegalArgumentException error){
+            redirectAttributes.addFlashAttribute("errorMessage", error.getMessage());
+        }
+        return "redirect:/manager/bookings/"+id;
+    }
+
 }

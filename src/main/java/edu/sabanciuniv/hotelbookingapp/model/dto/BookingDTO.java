@@ -1,5 +1,5 @@
 package edu.sabanciuniv.hotelbookingapp.model.dto;
-
+import edu.sabanciuniv.hotelbookingapp.model.enums.BookingStatus;
 import edu.sabanciuniv.hotelbookingapp.model.enums.PaymentMethod;
 import edu.sabanciuniv.hotelbookingapp.model.enums.PaymentStatus;
 import lombok.AllArgsConstructor;
@@ -35,5 +35,5 @@ public class BookingDTO {
     private String customerEmail;
     private PaymentStatus paymentStatus;
     private PaymentMethod paymentMethod;
-    
+    private BookingStatus bookingStatus;
 }

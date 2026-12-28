@@ -1,6 +1,7 @@
 package edu.sabanciuniv.hotelbookingapp.model;
 
 import edu.sabanciuniv.hotelbookingapp.model.enums.BookingStatus;
+import edu.sabanciuniv.hotelbookingapp.model.enums.BookingStatusTrigger;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.ColumnDefault;
@@ -44,6 +45,13 @@ public class Booking {
 
     @Column(nullable = false)
     private LocalDate checkoutDate;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = true)
+    private BookingStatusTrigger lastStatusTrigger;
+
+    @Column(nullable = true)
+    private LocalDateTime lastStatusUpdatedAt;
 
     // The column default keeps bookings made before this column existed as CONFIRMED
     @Enumerated(EnumType.STRING)

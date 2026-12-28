@@ -182,6 +182,7 @@ public class BookingServiceImpl implements BookingService {
                 .customerEmail(customerUser.getUsername())
                 .paymentStatus(booking.getPayment().getPaymentStatus())
                 .paymentMethod(booking.getPayment().getPaymentMethod())
+                .bookingStatus(booking.getStatus())
                 .build();
     }
 

@@ -13,6 +13,8 @@
                     <div class="card-header">
                         <h2>Booking Details</h2>
                     </div>
+                    <div th:if="${successMessage}" class="alert alert-success" role="alert" th:text="${successMessage}"></div>
+                    <div th:if="${errorMessage}" class="alert alert-danger" role="alert" th:text="${errorMessage}"></div>
                     <div class="card-body">
                         <h5>Confirmation Number:</h5>
                         <p class="mb-3" th:text="${bookingDTO.confirmationNumber}"></p>
@@ -20,17 +22,21 @@
                         <h3 class="mb-2" th:text="${bookingDTO.hotelName}">Hotel</h3>
                         <p class="small mb-4" th:text="${bookingDTO.hotelAddress.addressLine + ', ' + bookingDTO.hotelAddress.city + ', ' + bookingDTO.hotelAddress.country}"></p>
                         <div class="row text-center my-5">
-                            <div class="col-md-4">
+                            <div class="col-md-3">
                                 <h5>Check-in</h5>
                                 <p th:text="${bookingDTO.checkinDate}"></p>
                             </div>
-                            <div class="col-md-4">
+                            <div class="col-md-3">
                                 <h5>Check-out</h5>
                                 <p th:text="${bookingDTO.checkoutDate}"></p>
                             </div>
-                            <div class="col-md-4">
+                            <div class="col-md-3">
                                 <h5>Duration</h5>
                                 <p th:text="${days} + ' night(s)'"></p>
+                            </div>
+                            <div class="col-md-3">
+                                <h5>Booking Status</h5>
+                                <p th:text="${bookingDTO.bookingStatus}"></p>
                             </div>
                         </div>
                         <h5>Rooms:</h5>
@@ -48,6 +54,20 @@
                         <h5>Guest Details:</h5>
                         <p class="mb-2">Name: <span th:text="${bookingDTO.customerName}"></span></p>
                         <p class="mb-3">Email: <span th:text="${bookingDTO.customerEmail}"></span></p>
+                    </div>
+                    <hr th:if="${!#lists.isEmpty(allowedNextStatuses)}">
+                    <div th:if="${!#lists.isEmpty(allowedNextStatuses)}" class="mt-3">
+                        <h5>Update Booking Status:</h5>
+                        <div class="d-flex gap-2 flex-wrap">
+                            <form th:each="nextStatus : ${allowedNextStatuses}"
+                                th:action="@{/manager/bookings/{id}/status(id=${bookingDTO.id})}"
+                                method="post" class="d-inline">
+                                <input type="hidden" name="newStatus" th:value="${nextStatus}"/>
+                                <button type="submit" class="btn btn-outline-primary"
+                                        th:text="${nextStatus}">
+                                </button>
+                            </form>
+                        </div>
                     </div>
                 </div>
                 <div class="mt-3">
