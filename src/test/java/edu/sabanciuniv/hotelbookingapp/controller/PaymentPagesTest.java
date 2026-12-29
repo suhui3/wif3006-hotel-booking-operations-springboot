@@ -92,9 +92,13 @@ class PaymentPagesTest {
         paymentsBefore = paymentRepository.findAll().stream().map(Payment::getId).collect(Collectors.toSet());
         nightPricesBefore = bookingNightPriceRepository.findAll().stream().map(price -> price.getId()).collect(Collectors.toSet());
         bookingsBefore = bookingRepository.count();
+        selectARoom(checkin);
+    }
+
+    private void selectARoom(LocalDate checkinDate) throws Exception {
         mockMvc.perform(post("/booking/initiate").with(CUSTOMER).session(session)
                         .param("hotelId", hotel.getId().toString())
-                        .param("checkinDate", checkin.toString()).param("checkoutDate", checkin.plusDays(2).toString())
+                        .param("checkinDate", checkinDate.toString()).param("checkoutDate", checkinDate.plusDays(2).toString())
                         .param("roomSelections[0].roomType", "SUITE").param("roomSelections[0].count", "1"))
                 .andExpect(redirectedUrl(PAYMENT));
     }
@@ -116,6 +120,18 @@ class PaymentPagesTest {
                 .andExpect(content().string(containsString("value=\"CREDIT_CARD\" checked")))
                 .andExpect(content().string(containsString("value=\"FPX\"")))
                 .andExpect(content().string(containsString("value=\"E_WALLET\"")));
+    }
+
+    @Test
+    void thePageShowsTheCancellationRuleBeforePayment() throws Exception {
+        LocalDate today = LocalDate.now();
+        selectARoom(today.plusDays(2));
+        mockMvc.perform(get(PAYMENT).with(CUSTOMER).session(session))
+                .andExpect(content().string(containsString("Free cancellation until <span>" + today + "</span>")));
+
+        selectARoom(today.plusDays(1));
+        mockMvc.perform(get(PAYMENT).with(CUSTOMER).session(session))
+                .andExpect(content().string(containsString("Free cancellation has already ended for these dates")));
     }
 
     @ParameterizedTest

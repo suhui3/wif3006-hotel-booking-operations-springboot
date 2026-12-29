@@ -18,8 +18,12 @@ public class RefundPolicy {
         return checkinDate.minusDays(FREE_CANCELLATION_DAYS);
     }
 
+    public boolean isFree(LocalDate checkinDate, LocalDate today) {
+        return !today.isAfter(lastFreeDay(checkinDate));
+    }
+
     public BigDecimal refundFor(BigDecimal amountPaid, BookingStatusTrigger cancelledBy, LocalDate checkinDate, LocalDate today) {
-        boolean free = cancelledBy == BookingStatusTrigger.MANAGER || !today.isAfter(lastFreeDay(checkinDate));
+        boolean free = cancelledBy == BookingStatusTrigger.MANAGER || isFree(checkinDate, today);
         return free ? amountPaid : BigDecimal.ZERO;
     }
 

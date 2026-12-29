@@ -171,6 +171,14 @@
                                 </div>
                             </fieldset>
 
+                            <p class="alert alert-info" th:if="${freeCancellation}">
+                                Free cancellation until <span th:text="${lastFreeDay}">2026-12-30</span>.
+                                After that, a cancellation gives no refund and no loyalty points back.
+                            </p>
+                            <p class="alert alert-warning" th:unless="${freeCancellation}">
+                                Free cancellation has already ended for these dates.
+                                If you cancel this booking, you get no refund and no loyalty points back.
+                            </p>
                             <div class="form-group text-end">
                                 <button type="submit" class="btn btn-primary">Complete Booking</button>
                             </div>
@@ -221,14 +229,18 @@
         }
 
         // Show the fields of the chosen payment method. Disabled fields are not required and not sent.
-        document.querySelectorAll('input[name="paymentMethod"]').forEach(radio => {
-            radio.addEventListener('change', () => {
-                document.querySelectorAll('fieldset[data-method]').forEach(fields => {
-                    fields.disabled = fields.dataset.method !== radio.value;
-                    fields.classList.toggle('d-none', fields.disabled);
-                });
+        function showPaymentFields() {
+            const chosen = document.querySelector('input[name="paymentMethod"]:checked');
+            document.querySelectorAll('fieldset[data-method]').forEach(fields => {
+                fields.disabled = fields.dataset.method !== chosen?.value;
+                fields.classList.toggle('d-none', fields.disabled);
             });
+        }
+        document.querySelectorAll('input[name="paymentMethod"]').forEach(radio => {
+            radio.addEventListener('change', showPaymentFields);
         });
+        // The Back button restores the chosen method without a change event
+        window.addEventListener('pageshow', showPaymentFields);
 
         document.getElementById('cardholderName').addEventListener('input', function(e) {
             this.value = this.value.replace(/[^a-zA-Z\s]/g, ''); // Allow only letters and spaces

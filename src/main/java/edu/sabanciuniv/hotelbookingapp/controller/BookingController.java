@@ -1,6 +1,7 @@
 package edu.sabanciuniv.hotelbookingapp.controller;
 
 import edu.sabanciuniv.hotelbookingapp.domain.LoyaltyRules;
+import edu.sabanciuniv.hotelbookingapp.domain.RefundPolicy;
 import edu.sabanciuniv.hotelbookingapp.exception.InvalidRedemptionException;
 import edu.sabanciuniv.hotelbookingapp.exception.PaymentDeclinedException;
 import edu.sabanciuniv.hotelbookingapp.exception.PriceChangedException;
@@ -52,6 +53,7 @@ public class BookingController {
     private final PricingService pricingService;
     private final CustomerService customerService;
     private final LoyaltyService loyaltyService;
+    private final RefundPolicy refundPolicy = new RefundPolicy();
 
     @InitBinder("bookingInitiationDTO")
     void initBinder(WebDataBinder binder) {
@@ -218,6 +220,8 @@ public class BookingController {
         model.addAttribute("selectedPoints", points);
         model.addAttribute("loyaltyDiscount", discount);
         model.addAttribute("amountPayable", total.subtract(discount));
+        model.addAttribute("freeCancellation", refundPolicy.isFree(selection.getCheckinDate(), LocalDate.now()));
+        model.addAttribute("lastFreeDay", refundPolicy.lastFreeDay(selection.getCheckinDate()));
     }
 
     @GetMapping("/confirmation")
