@@ -3,6 +3,7 @@ package edu.sabanciuniv.hotelbookingapp.service;
 import edu.sabanciuniv.hotelbookingapp.model.Booking;
 import edu.sabanciuniv.hotelbookingapp.model.dto.BookingDTO;
 import edu.sabanciuniv.hotelbookingapp.model.dto.BookingInitiationDTO;
+import edu.sabanciuniv.hotelbookingapp.model.dto.PaymentDetailsDTO;
 import edu.sabanciuniv.hotelbookingapp.model.enums.BookingStatus;
 
 import java.util.List;
@@ -14,12 +15,12 @@ public interface BookingService {
     /**
      * Saves the booking, its payment and the price of each night together, or nothing at all.
      *
+     * @param points the loyalty points to redeem, or 0
      * @throws edu.sabanciuniv.hotelbookingapp.exception.RoomsUnavailableException if too few rooms are free
      * @throws edu.sabanciuniv.hotelbookingapp.exception.PriceChangedException if the total is not the current price
+     * @throws edu.sabanciuniv.hotelbookingapp.exception.PaymentDeclinedException if the payment is declined
      */
-    BookingDTO confirmBooking(BookingInitiationDTO bookingInitiationDTO, Long customerId);
-
-    BookingDTO confirmBooking(BookingInitiationDTO bookingInitiationDTO, Long userId, long points);
+    BookingDTO confirmBooking(BookingInitiationDTO bookingInitiationDTO, Long userId, long points, PaymentDetailsDTO paymentDetails);
 
     List<BookingDTO> findAllBookings();
 

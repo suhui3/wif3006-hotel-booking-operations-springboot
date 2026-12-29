@@ -170,6 +170,16 @@ For arrivals and departures (UC-16 to UC-18), log in as `staff8@hotel.com`, who 
 
 ### 7. Demo data for Module 3
 
+At checkout, choose card, FPX or e-wallet (UC-12). Nothing is really charged. These values show each result:
+
+| Method | Accepted | Declined |
+|---|---|---|
+| Card | `4111 1111 1111 1111`, any future expiry date and CVC | `4000 0000 0000 0002` |
+| FPX | Any bank in the list | Test bank (always declines) |
+| E-wallet | A phone number such as `0123456789` | `0100000000` |
+
+A declined payment is saved as Failed in the `payment` table, without a booking.
+
 Log in as `manager1@hotel.com`. `customer1@hotel.com` has one booking in each status at **Swissotel The Bosphorus Istanbul** (UC-11). The dates are counted from the day the database was created.
 
 One more Confirmed booking had its check-in yesterday. Mark it as no-show on its page, or let the daily job do it (UC-15). The job runs at 12:00. To run it every minute for a demo, start the app with this environment variable:
@@ -181,6 +191,13 @@ BOOKING_NOSHOW_CRON="0 * * * * ?" ./mvnw spring-boot:run
 ## Team Rules
 
 - After pulling changes to models, enums or seed data, check the PR for any database reset requirements. Module 1 upgrades existing schemas in place. Use a fresh database if you want the new loyalty demo account, which is seeded only on first startup.
+- FPX and e-wallet payments (UC-12) need a database reset, because MySQL does not update these two columns by itself. To keep your data instead, run this once in the `hotel_booking` database:
+
+  ```sql
+  ALTER TABLE payment MODIFY booking_id BIGINT NULL,
+    MODIFY payment_method ENUM('CREDIT_CARD','DEBIT_CARD','PAYPAL','FPX','E_WALLET') NOT NULL;
+  ```
+
 - To reset a disposable demo database, run `docker rm -f hotel-mysql` and create it again using step 2. This deletes your local database.
 - Put any data needed for testing or the demo in `TestDataInitializer`, not only in your own database.
 - Don't commit personal settings in `application.properties`. If your password or port differs, use the `SPRING_DATASOURCE_PASSWORD` or `SPRING_DATASOURCE_URL` environment variables.

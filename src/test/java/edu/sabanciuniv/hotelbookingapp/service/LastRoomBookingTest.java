@@ -1,5 +1,6 @@
 package edu.sabanciuniv.hotelbookingapp.service;
 
+import edu.sabanciuniv.hotelbookingapp.TestPayments;
 import edu.sabanciuniv.hotelbookingapp.exception.RoomNeededForBookingsException;
 import edu.sabanciuniv.hotelbookingapp.exception.RoomsUnavailableException;
 import edu.sabanciuniv.hotelbookingapp.model.Hotel;
@@ -82,7 +83,7 @@ class LastRoomBookingTest {
             for (int i = 0; i < CUSTOMERS; i++) {
                 results.add(executor.submit(() -> {
                     start.await();
-                    return bookingService.confirmBooking(oneSuite, userId);
+                    return bookingService.confirmBooking(oneSuite, userId, 0, TestPayments.card());
                 }));
             }
             start.countDown();
@@ -127,7 +128,7 @@ class LastRoomBookingTest {
             for (Long suiteId : suiteIds) {
                 bookings.add(executor.submit(() -> {
                     start.await();
-                    return bookingService.confirmBooking(oneSuite, userId).getId();
+                    return bookingService.confirmBooking(oneSuite, userId, 0, TestPayments.card()).getId();
                 }));
                 blocks.add(executor.submit(() -> {
                     start.await();

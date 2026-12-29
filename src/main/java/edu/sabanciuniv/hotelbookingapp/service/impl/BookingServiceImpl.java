@@ -6,11 +6,12 @@ import edu.sabanciuniv.hotelbookingapp.model.*;
 import edu.sabanciuniv.hotelbookingapp.model.dto.AddressDTO;
 import edu.sabanciuniv.hotelbookingapp.model.dto.BookingDTO;
 import edu.sabanciuniv.hotelbookingapp.model.dto.BookingInitiationDTO;
+import edu.sabanciuniv.hotelbookingapp.model.dto.PaymentDetailsDTO;
+import edu.sabanciuniv.hotelbookingapp.model.dto.PaymentResult;
 import edu.sabanciuniv.hotelbookingapp.model.dto.RoomSelectionDTO;
 import edu.sabanciuniv.hotelbookingapp.model.dto.StayQuoteDTO;
 import edu.sabanciuniv.hotelbookingapp.model.enums.BookingStatus;
 import edu.sabanciuniv.hotelbookingapp.model.enums.BookingStatusTrigger;
-import edu.sabanciuniv.hotelbookingapp.model.enums.PaymentStatus;
 import edu.sabanciuniv.hotelbookingapp.repository.BookingRepository;
 import edu.sabanciuniv.hotelbookingapp.service.*;
 import jakarta.persistence.EntityNotFoundException;
@@ -61,13 +62,8 @@ public class BookingServiceImpl implements BookingService {
 
     @Override
     @Transactional
-    public BookingDTO confirmBooking(BookingInitiationDTO bookingInitiationDTO, Long userId) {
-        return confirmBooking(bookingInitiationDTO, userId, 0);
-    }
-
-    @Override
-    @Transactional
-    public BookingDTO confirmBooking(BookingInitiationDTO bookingInitiationDTO, Long userId, long points) {
+    public BookingDTO confirmBooking(BookingInitiationDTO bookingInitiationDTO, Long userId, long points,
+                                     PaymentDetailsDTO paymentDetails) {
         // Must be the first query of the transaction, and before the booking is saved (see AvailabilityService)
         availabilityService.requireAvailable(bookingInitiationDTO.getHotelId(), bookingInitiationDTO.getCheckinDate(),
                 bookingInitiationDTO.getCheckoutDate(), bookingInitiationDTO.getRoomSelections());
@@ -86,11 +82,9 @@ public class BookingServiceImpl implements BookingService {
         Long customerId = savedBooking.getCustomer().getId();
         BigDecimal discount = points == 0 ? BigDecimal.ZERO
                 : loyaltyService.previewDiscount(customerId, points, quote.getTotal());
-        Payment savedPayment = paymentService.savePayment(bookingInitiationDTO, savedBooking, discount);
-        if (savedPayment.getPaymentStatus() != PaymentStatus.COMPLETED) {
-            throw new IllegalStateException("The simulated payment was declined.");
-        }
-        savedBooking.setPayment(savedPayment);
+        // If this is declined, the exception also undoes the booking
+        PaymentResult payment = paymentService.charge(paymentDetails, quote.getTotal(), discount);
+        savedBooking.setPayment(paymentService.savePayment(savedBooking, quote.getTotal(), discount, payment));
         bookingRepository.save(savedBooking);
         pricingService.saveNightPrices(savedBooking.getId(), quote);
         if (points != 0) {

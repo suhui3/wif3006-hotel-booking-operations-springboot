@@ -11,7 +11,6 @@ import org.hibernate.annotations.CreationTimestamp;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.Objects;
-import java.util.UUID;
 
 @Entity
 @Getter
@@ -31,8 +30,9 @@ public class Payment {
     @CreationTimestamp
     private LocalDateTime paymentDate;
 
+    // Null if the payment was declined, because no booking is made (UC-12 E5.1)
     @OneToOne
-    @JoinColumn(nullable = false)
+    @JoinColumn(nullable = true)
     private Booking booking;
 
     @Column(nullable = false)
@@ -54,11 +54,6 @@ public class Payment {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private Currency currency;
-
-    @PrePersist
-    protected void onCreate() {
-        this.transactionId = UUID.randomUUID().toString();
-    }
 
     @Override
     public String toString() {

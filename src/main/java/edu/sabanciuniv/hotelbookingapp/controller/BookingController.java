@@ -2,9 +2,13 @@ package edu.sabanciuniv.hotelbookingapp.controller;
 
 import edu.sabanciuniv.hotelbookingapp.domain.LoyaltyRules;
 import edu.sabanciuniv.hotelbookingapp.exception.InvalidRedemptionException;
+import edu.sabanciuniv.hotelbookingapp.exception.PaymentDeclinedException;
 import edu.sabanciuniv.hotelbookingapp.exception.PriceChangedException;
 import edu.sabanciuniv.hotelbookingapp.exception.RoomsUnavailableException;
 import edu.sabanciuniv.hotelbookingapp.model.dto.*;
+import edu.sabanciuniv.hotelbookingapp.model.enums.FpxBank;
+import edu.sabanciuniv.hotelbookingapp.model.enums.PaymentMethod;
+import edu.sabanciuniv.hotelbookingapp.model.enums.WalletProvider;
 import edu.sabanciuniv.hotelbookingapp.service.BookingService;
 import edu.sabanciuniv.hotelbookingapp.service.HotelService;
 import edu.sabanciuniv.hotelbookingapp.service.CustomerService;
@@ -92,18 +96,23 @@ public class BookingController {
         }
 
         populatePaymentModel(model, bookingInitiationDTO, points);
-        model.addAttribute("paymentCardDTO", new PaymentCardDTO());
+        // After a redirect the chosen payment method is already there
+        if (!model.containsAttribute("paymentDetails")) {
+            model.addAttribute("paymentDetails", new PaymentDetailsDTO());
+        }
 
         return "booking/payment";
     }
 
     @PostMapping(value = "/payment", params = "preview")
-    public String previewPayment(@RequestParam(defaultValue = "0") long points, RedirectAttributes redirectAttributes) {
-        return redirectToDiscountPreview(points, redirectAttributes);
+    public String previewPayment(@RequestParam(defaultValue = "0") long points,
+                                 @RequestParam(defaultValue = "CREDIT_CARD") PaymentMethod paymentMethod,
+                                 RedirectAttributes redirectAttributes) {
+        return redirectToDiscountPreview(points, paymentMethod, redirectAttributes);
     }
 
     @PostMapping(value = "/payment", params = "!preview")
-    public String confirmBooking(@Valid @ModelAttribute("paymentCardDTO") PaymentCardDTO paymentDTO, BindingResult result,
+    public String confirmBooking(@Valid @ModelAttribute("paymentDetails") PaymentDetailsDTO paymentDetails, BindingResult result,
                                  @RequestParam(defaultValue = "0") long points,
                                  @RequestParam(defaultValue = "0") long previewedPoints,
                                  Model model, HttpSession session,
@@ -117,7 +126,7 @@ public class BookingController {
 
         if (points != previewedPoints) {
             redirectAttributes.addFlashAttribute("errorMessage", "The points selection changed. Review the updated amount before paying.");
-            return redirectToDiscountPreview(points, redirectAttributes);
+            return redirectToDiscountPreview(points, paymentDetails.getPaymentMethod(), redirectAttributes);
         }
 
         if (result.hasErrors()) {
@@ -132,12 +141,14 @@ public class BookingController {
                 redirectAttributes.addFlashAttribute("errorMessage", "This checkout is no longer pending. Please start a new search.");
                 return "redirect:/search";
             }
-            return completePayment(bookingInitiationDTO, points, session, redirectAttributes);
+            return completePayment(bookingInitiationDTO, points, paymentDetails, session, redirectAttributes);
         }
     }
 
-    private String redirectToDiscountPreview(long points, RedirectAttributes redirectAttributes) {
+    // Keeps the points and the payment method, but not the payment details
+    private String redirectToDiscountPreview(long points, PaymentMethod paymentMethod, RedirectAttributes redirectAttributes) {
         redirectAttributes.addAttribute("points", points);
+        redirectAttributes.addFlashAttribute("paymentDetails", PaymentDetailsDTO.builder().paymentMethod(paymentMethod).build());
         return "redirect:/booking/payment";
     }
 
@@ -150,15 +161,19 @@ public class BookingController {
         return "redirect:/booking/payment";
     }
 
-    private String completePayment(BookingInitiationDTO bookingInitiationDTO, long points, HttpSession session,
-                                   RedirectAttributes redirectAttributes) {
+    private String completePayment(BookingInitiationDTO bookingInitiationDTO, long points, PaymentDetailsDTO paymentDetails,
+                                   HttpSession session, RedirectAttributes redirectAttributes) {
         try {
             Long userId = getLoggedInUserId();
-            BookingDTO bookingDTO = bookingService.confirmBooking(bookingInitiationDTO, userId, points);
+            BookingDTO bookingDTO = bookingService.confirmBooking(bookingInitiationDTO, userId, points, paymentDetails);
             session.removeAttribute("bookingInitiationDTO");
             redirectAttributes.addFlashAttribute("bookingDTO", bookingDTO);
 
             return "redirect:/booking/confirmation";
+        } catch (PaymentDeclinedException e) {
+            redirectAttributes.addFlashAttribute("errorMessage", e.getMessage()
+                    + " You have not been charged. Try again or choose another payment method.");
+            return redirectToDiscountPreview(points, paymentDetails.getPaymentMethod(), redirectAttributes);
         } catch (InvalidRedemptionException e) {
             redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
             return "redirect:/booking/payment";
@@ -194,6 +209,9 @@ public class BookingController {
             points = 0;
         }
         model.addAttribute("bookingInitiationDTO", selection);
+        model.addAttribute("paymentMethods", PaymentMethod.values());
+        model.addAttribute("fpxBanks", FpxBank.values());
+        model.addAttribute("walletProviders", WalletProvider.values());
         model.addAttribute("hotelDTO", hotelService.findHotelDtoById(selection.getHotelId()));
         model.addAttribute("loyaltyBalance", loyalty.balance());
         model.addAttribute("maxRedeemablePoints", LoyaltyRules.maxRedeemablePoints(loyalty.balance(), total));
