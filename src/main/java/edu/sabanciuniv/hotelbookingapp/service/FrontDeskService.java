@@ -14,8 +14,8 @@ import java.util.List;
 public interface FrontDeskService {
 
     /**
-     * Arrivals are confirmed bookings with this check-in date. Departures are checked-in bookings with this
-     * check-out date, and for today also the overdue ones.
+     * Arrivals are confirmed bookings with this check-in date, and for today also the late ones whose stay has not
+     * ended. Departures are checked-in bookings with this check-out date, and for today also the overdue ones.
      */
     FrontDeskDTO arrivalsAndDepartures(Long hotelId, LocalDate date);
 

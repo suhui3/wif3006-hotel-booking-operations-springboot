@@ -88,8 +88,8 @@
             </div>
 
             <!-- UC-18 Check out -->
-            <div class="col-md-6 mb-4" th:if="${details.checkOutAllowed}">
-                <h4>Check out</h4>
+            <div class="col-md-6 mb-4" th:if="${details.checkOutAllowed or booking.checkedOutAt != null}">
+                <h4 th:text="${booking.checkedOutAt != null ? 'Final bill' : 'Check out'}">Check out</h4>
                 <!-- The itemised bill of UC-14 (Module 3) goes here -->
                 <table class="table" id="bill">
                     <tbody>
@@ -111,7 +111,7 @@
                     This is an early check-out. The booking is until <span th:text="${booking.checkoutDate}">2027-01-02</span>.
                     The remaining nights are not released for new bookings.
                 </div>
-                <form method="post" th:action="@{/staff/front-desk/bookings/{id}/check-out(id=${booking.id})}"
+                <form method="post" th:if="${details.checkOutAllowed}" th:action="@{/staff/front-desk/bookings/{id}/check-out(id=${booking.id})}"
                       th:attr="data-question=${details.earlyCheckOut ? 'Check out this guest before the check-out date?' : 'Check out this guest?'}"
                       onsubmit="return confirm(this.dataset.question);">
                     <button class="btn btn-success" type="submit">Check out</button>

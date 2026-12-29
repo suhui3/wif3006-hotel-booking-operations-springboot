@@ -44,14 +44,15 @@ public class LoyaltyServiceImpl implements LoyaltyService {
 
     @Override
     @Transactional
-    public void awardForStay(Long customerId, Long bookingId, long nightsStayed) {
+    public long awardForStay(Long customerId, Long bookingId, long nightsStayed) {
         long points = LoyaltyRules.pointsForStay(nightsStayed);
         if (!bookingQueryService.isBookingInStatus(bookingId, customerId, BookingStatus.CHECKED_OUT)) {
             throw new IllegalArgumentException("A completed stay for this customer is required.");
         }
         Customer customer = lockCustomer(customerId);
-        if (transactions.findForUpdate(bookingId, EARN).isPresent()) {
-            return;
+        var existing = transactions.findForUpdate(bookingId, EARN);
+        if (existing.isPresent()) {
+            return existing.get().getPoints();
         }
         customer.setLoyaltyPoints(Math.addExact(customer.getLoyaltyPoints(), points));
         customer.setLifetimePoints(Math.addExact(customer.getLifetimePoints(), points));
@@ -60,6 +61,7 @@ public class LoyaltyServiceImpl implements LoyaltyService {
             customer.setLoyaltyTier(qualifyingTier);
         }
         record(customerId, bookingId, points, EARN, null);
+        return points;
     }
 
     @Override

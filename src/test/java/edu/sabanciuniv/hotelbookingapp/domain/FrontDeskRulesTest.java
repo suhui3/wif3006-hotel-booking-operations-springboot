@@ -42,6 +42,19 @@ class FrontDeskRulesTest {
     }
 
     @Test
+    void lateArrivalsAreOnlyInTheListOfTodayUntilTheirStayEnds() {
+        LocalDate yesterday = TODAY.minusDays(1);
+        LocalDate tomorrow = TODAY.plusDays(1);
+
+        assertTrue(rules.arrivesOn(TODAY, tomorrow, TODAY, TODAY));
+        assertTrue(rules.arrivesOn(yesterday, tomorrow, TODAY, TODAY));
+        assertTrue(rules.arrivesOn(yesterday, tomorrow, yesterday, TODAY));
+        assertFalse(rules.arrivesOn(yesterday, TODAY, TODAY, TODAY));
+        assertFalse(rules.arrivesOn(yesterday, TODAY.plusDays(2), tomorrow, TODAY));
+        assertFalse(rules.arrivesOn(tomorrow, TODAY.plusDays(2), TODAY, TODAY));
+    }
+
+    @Test
     void nightsAreCountedFromTheActualDates() {
         assertEquals(2, rules.nightsStayed(TODAY.minusDays(2), TODAY));
         assertEquals(0, rules.nightsStayed(TODAY, TODAY));

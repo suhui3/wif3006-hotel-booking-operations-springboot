@@ -32,4 +32,12 @@ public interface RoomUnitService {
      */
     void updateHousekeepingStatus(Long unitId, HousekeepingStatus status);
 
+    /**
+     * Locks the rooms of a hotel until the transaction of the caller ends, so that a room cannot be blocked or given
+     * to another guest meanwhile. Must be the first query of that transaction (see AvailabilityService.requireAvailable).
+     *
+     * @throws jakarta.persistence.EntityNotFoundException if the hotel does not exist
+     */
+    void lockRooms(Long hotelId);
+
 }

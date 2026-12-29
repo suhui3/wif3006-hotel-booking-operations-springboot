@@ -2,7 +2,6 @@ package edu.sabanciuniv.hotelbookingapp.service.impl;
 
 import edu.sabanciuniv.hotelbookingapp.domain.BookingStatusRules;
 import edu.sabanciuniv.hotelbookingapp.domain.FrontDeskRules;
-import edu.sabanciuniv.hotelbookingapp.domain.LoyaltyRules;
 import edu.sabanciuniv.hotelbookingapp.domain.RoomStatusRules;
 import edu.sabanciuniv.hotelbookingapp.model.Booking;
 import edu.sabanciuniv.hotelbookingapp.model.RoomAssignment;
@@ -20,7 +19,6 @@ import edu.sabanciuniv.hotelbookingapp.model.enums.BookingStatusTrigger;
 import edu.sabanciuniv.hotelbookingapp.model.enums.HousekeepingStatus;
 import edu.sabanciuniv.hotelbookingapp.model.enums.RoomStatus;
 import edu.sabanciuniv.hotelbookingapp.model.enums.RoomType;
-import edu.sabanciuniv.hotelbookingapp.repository.HotelRepository;
 import edu.sabanciuniv.hotelbookingapp.repository.RoomAssignmentRepository;
 import edu.sabanciuniv.hotelbookingapp.service.BookingService;
 import edu.sabanciuniv.hotelbookingapp.service.FrontDeskService;
@@ -53,7 +51,6 @@ public class FrontDeskServiceImpl implements FrontDeskService {
     private final OutOfOrderService outOfOrderService;
     private final LoyaltyService loyaltyService;
     private final RoomAssignmentRepository roomAssignmentRepository;
-    private final HotelRepository hotelRepository;
     private final EntityManager entityManager;
     private final TransactionTemplate transactionTemplate;
 
@@ -66,8 +63,8 @@ public class FrontDeskServiceImpl implements FrontDeskService {
     public FrontDeskDTO arrivalsAndDepartures(Long hotelId, LocalDate date) {
         LocalDate today = LocalDate.now();
         List<BookingDTO> arrivals = bookingService.findByHotelAndStatus(hotelId, BookingStatus.CONFIRMED).stream()
-                .filter(booking -> booking.getCheckinDate().equals(date))
-                .sorted(Comparator.comparing(BookingDTO::getCustomerName))
+                .filter(booking -> frontDeskRules.arrivesOn(booking.getCheckinDate(), booking.getCheckoutDate(), date, today))
+                .sorted(Comparator.comparing(BookingDTO::getCheckinDate).thenComparing(BookingDTO::getCustomerName))
                 .toList();
         List<BookingDTO> departures = bookingService.findByHotelAndStatus(hotelId, BookingStatus.CHECKED_IN).stream()
                 .filter(booking -> frontDeskRules.departsOn(booking.getCheckoutDate(), date, today))
@@ -113,6 +110,8 @@ public class FrontDeskServiceImpl implements FrontDeskService {
             result.setEarlyCheckOut(today.isBefore(booking.getCheckoutDate()));
             result.setOverdue(frontDeskRules.isOverdue(booking.getCheckoutDate(), today));
             result.setNightsStayed(nightsStayed(booking, today));
+        } else if (booking.getStatus() == BookingStatus.CHECKED_OUT) {
+            result.setNightsStayed(nightsStayed(booking, booking.getCheckedOutAt().toLocalDate()));
         }
         return result;
     }
@@ -120,9 +119,8 @@ public class FrontDeskServiceImpl implements FrontDeskService {
     @Override
     @Transactional
     public List<String> checkIn(Long hotelId, Long bookingId, Long staffUserId, List<Long> unitIds) {
-        // Must be the first query of the transaction (see AvailabilityService.requireAvailable). Blocking a room
-        // locks the hotel too, so a room cannot be blocked while it is given to a guest.
-        hotelRepository.findByIdForUpdate(hotelId).orElseThrow(() -> new EntityNotFoundException("Hotel not found"));
+        // Must be the first query of the transaction
+        roomUnitService.lockRooms(hotelId);
 
         BookingDTO booking = requireBooking(hotelId, bookingId);
         requireAllowed(booking, BookingStatus.CHECKED_IN);
@@ -174,8 +172,7 @@ public class FrontDeskServiceImpl implements FrontDeskService {
     // E7.1: the check-out is complete, so an error here is only logged and shown to staff
     private Long awardPoints(BookingDTO booking, long nights) {
         try {
-            loyaltyService.awardForStay(booking.getCustomerId(), booking.getId(), nights);
-            return LoyaltyRules.pointsForStay(nights);
+            return loyaltyService.awardForStay(booking.getCustomerId(), booking.getId(), nights);
         } catch (RuntimeException e) {
             log.error("The loyalty points of booking ID {} were not awarded", booking.getId(), e);
             return null;

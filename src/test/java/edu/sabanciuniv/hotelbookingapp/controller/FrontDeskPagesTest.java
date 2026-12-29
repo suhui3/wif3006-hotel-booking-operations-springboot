@@ -121,6 +121,10 @@ class FrontDeskPagesTest {
                 .andExpect(redirectedUrl(url))
                 .andExpect(flash().attribute("message", "The guest is checked out after 2 night(s). Now Dirty: room 205."
                         + " Loyalty points earned: 200."));
+        mockMvc.perform(get(url).with(STAFF))
+                .andExpect(content().string(containsString("Final bill")))
+                .andExpect(content().string(containsString("Amount paid")))
+                .andExpect(content().string(not(containsString("/check-out\""))));
         mockMvc.perform(get("/staff/rooms").param("status", "DIRTY").with(STAFF))
                 .andExpect(content().string(containsString("Dirty: 1")));
         // A second click on an old page

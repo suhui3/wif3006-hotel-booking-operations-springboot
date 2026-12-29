@@ -172,7 +172,7 @@ For arrivals and departures (UC-16 to UC-18), log in as `staff8@hotel.com`, who 
 
 Log in as `manager1@hotel.com`. `customer1@hotel.com` has one booking in each status at **Swissotel The Bosphorus Istanbul** (UC-11). The dates are counted from the day the database was created.
 
-One more Confirmed booking had its check-in yesterday. Mark it as no-show on its page, or let the daily job do it (UC-15). The job runs at 01:00. To run it every minute for a demo, start the app with this environment variable:
+One more Confirmed booking had its check-in yesterday. Mark it as no-show on its page, or let the daily job do it (UC-15). The job runs at 12:00. To run it every minute for a demo, start the app with this environment variable:
 
 ```sh
 BOOKING_NOSHOW_CRON="0 * * * * ?" ./mvnw spring-boot:run

@@ -19,6 +19,15 @@ import java.util.Objects;
 public class FrontDeskRules {
 
     /**
+     * Whether a confirmed booking is in the arrivals list of a date. The list of today also has the late arrivals:
+     * guests who should have come earlier and whose stay has not ended yet (UC-17 A2.1).
+     */
+    public boolean arrivesOn(LocalDate checkinDate, LocalDate checkoutDate, LocalDate date, LocalDate today) {
+        return checkinDate.equals(date)
+                || (date.equals(today) && checkinDate.isBefore(today) && checkoutDate.isAfter(today));
+    }
+
+    /**
      * Whether a checked-in booking is in the departures list of a date. The list of today also has the guests who
      * should have left earlier.
      */

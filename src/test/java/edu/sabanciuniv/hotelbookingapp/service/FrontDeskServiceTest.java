@@ -181,6 +181,8 @@ class FrontDeskServiceTest {
     @Test
     void lateArrivalCanStillCheckIn() {
         Booking booking = book(today.minusDays(1), today.plusDays(1), RoomType.SINGLE, 1);
+        book(today.minusDays(2), today, RoomType.SINGLE, 1); // the stay has ended, so it is not listed
+        assertEquals(List.of(booking.getId()), ids(frontDeskService.arrivalsAndDepartures(hotel.getId(), today).getArrivals()));
 
         assertEquals(List.of("101"), checkIn(booking, "101"));
     }
@@ -220,7 +222,7 @@ class FrontDeskServiceTest {
         LoyaltyService brokenLoyaltyService = mock(LoyaltyService.class);
         doThrow(new RuntimeException("Database error")).when(brokenLoyaltyService).awardForStay(anyLong(), anyLong(), anyLong());
         FrontDeskService service = new FrontDeskServiceImpl(bookingService, roomUnitService, outOfOrderService,
-                brokenLoyaltyService, roomAssignmentRepository, hotelRepository, entityManager, transactionTemplate);
+                brokenLoyaltyService, roomAssignmentRepository, entityManager, transactionTemplate);
         Booking booking = stay(today.minusDays(1), today, "103");
 
         CheckOutResultDTO result = service.checkOut(hotel.getId(), booking.getId(), staffUserId);

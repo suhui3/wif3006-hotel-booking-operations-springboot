@@ -97,6 +97,15 @@ public class RoomUnitServiceImpl implements RoomUnitService {
         log.info("Room unit ID {} is now {}", unitId, status);
     }
 
+    // Locks the hotel row, the same lock as for a new booking or room block. Without a transaction of the caller the
+    // lock would end at once, so that is an error.
+    @Override
+    @Transactional(Transactional.TxType.MANDATORY)
+    public void lockRooms(Long hotelId) {
+        hotelRepository.findByIdForUpdate(hotelId)
+                .orElseThrow(() -> new EntityNotFoundException("Hotel not found"));
+    }
+
     private Set<String> findUsedNumbers(Long hotelId) {
         return roomUnitRepository.findByHotel_Id(hotelId).stream()
                 .map(RoomUnit::getRoomNumber)
