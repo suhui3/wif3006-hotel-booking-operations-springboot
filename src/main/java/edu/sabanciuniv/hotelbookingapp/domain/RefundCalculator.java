@@ -15,15 +15,20 @@ public class RefundCalculator{
     private static final long FREE_CANCELLATION_HOURS = 48;
 
     public boolean isBeforeDeadline(LocalDate checkInDate, LocalDateTime cancelledAt){
+        if (checkInDate == null) {
+            return false;
+        }
+        LocalDateTime effectiveCancelledAt = (cancelledAt != null) ? cancelledAt : LocalDateTime.now();
         LocalDateTime deadline = checkInDate.atStartOfDay().minusHours(FREE_CANCELLATION_HOURS);
-        return cancelledAt.isBefore(deadline);
+        return effectiveCancelledAt.isBefore(deadline);
     }
 
     public BigDecimal calculateRefundAmount(
-        BookingDTO bookingDTO,
-        PaymentDTO paymentDTO
-    ){
-        if (paymentDTO.getTotalPrice() == null || paymentDTO.getTotalPrice().compareTo(BigDecimal.ZERO) <= 0) {
+            BookingDTO bookingDTO,
+            PaymentDTO paymentDTO
+    ) {
+        if (paymentDTO == null || paymentDTO.getTotalPrice() == null
+                || paymentDTO.getTotalPrice().compareTo(BigDecimal.ZERO) <= 0) {
             return BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
         }
         if (isBeforeDeadline(bookingDTO.getCheckinDate(), bookingDTO.getCancelledAt())) {

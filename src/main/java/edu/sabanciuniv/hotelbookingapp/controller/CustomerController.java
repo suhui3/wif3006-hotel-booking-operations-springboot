@@ -1,6 +1,7 @@
 package edu.sabanciuniv.hotelbookingapp.controller;
 
 import edu.sabanciuniv.hotelbookingapp.model.dto.BookingDTO;
+import edu.sabanciuniv.hotelbookingapp.model.enums.BookingStatus;
 import edu.sabanciuniv.hotelbookingapp.service.BookingService;
 import edu.sabanciuniv.hotelbookingapp.service.UserService;
 import jakarta.persistence.EntityNotFoundException;
@@ -90,30 +91,36 @@ public class CustomerController {
             return "customer/cancel-booking";
         } catch (IllegalStateException e) {
             redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
-            return BOOKING_PAGE;
+            return redirectToBookings(id, redirectAttributes);
         } catch (EntityNotFoundException e) {
             return redirectToBookings(id, redirectAttributes);
         }
     }
 
     @PostMapping("/bookings/{id}/cancel")
-    public String cancelBooking(@PathVariable Long id, @RequestParam BigDecimal expectedRefund, RedirectAttributes redirectAttributes) {
+    public String cancelBooking(
+            @PathVariable Long id,
+            RedirectAttributes redirectAttributes
+    ){
         try {
-            BookingDTO booking = bookingService.cancelBooking(id, getCurrentUserId(), expectedRefund);
-            redirectAttributes.addFlashAttribute("successMessage", "Your booking is cancelled. "
-                    + (booking.getRefundAmount().signum() > 0 ? "The refund is recorded." : "No refund applies."));
+            BookingDTO booking = bookingService.changeStatus(id, BookingStatus.CANCELLED, getCurrentUserId());
+            BigDecimal refundAmount = booking.getRefundAmount();
+            boolean hasRefund = refundAmount != null && refundAmount.signum() > 0;
+            redirectAttributes.addFlashAttribute(
+                    "successMessage",
+                    "Your booking is cancelled. " + (hasRefund ? "The refund is recorded." : "No refund applies.")
+            );
         } catch (IllegalStateException e) {
             redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
         } catch (EntityNotFoundException e) {
-            return redirectToBookings(id, redirectAttributes);
+            redirectAttributes.addFlashAttribute("errorMessage", "Booking not found");
         } catch (OptimisticLockingFailureException e) {
             redirectAttributes.addFlashAttribute("errorMessage", "Someone else has just changed this booking. Check it and try again.");
         } catch (Exception e) {
-            // E5.1: everything is rolled back
             log.error("Booking ID {} could not be cancelled", id, e);
             redirectAttributes.addFlashAttribute("errorMessage", "The booking could not be cancelled, so nothing has changed. Please try again.");
         }
-        return BOOKING_PAGE;
+        return redirectToBookings(id, redirectAttributes);
     }
 
     private String redirectToBookings(Long bookingId, RedirectAttributes redirectAttributes) {

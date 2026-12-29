@@ -5,6 +5,8 @@ import java.math.BigDecimal;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.event.TransactionPhase;
+import org.springframework.transaction.event.TransactionalEventListener;
 
 import edu.sabanciuniv.hotelbookingapp.domain.RefundCalculator;
 import edu.sabanciuniv.hotelbookingapp.event.BookingCancelledEvent;
@@ -39,7 +41,8 @@ public class SimulatedRefundServiceImpl implements SimulatedRefundService{
         }
         return paymentDTO;
     }
-    @EventListener
+    
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void handleBookingCancelled(BookingCancelledEvent event) {
         BookingDTO bookingDTO = event.bookingDTO();
         paymentService.findPaymentByBookingId(bookingDTO.getId())

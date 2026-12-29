@@ -65,7 +65,7 @@ public interface BookingService {
      * @throws IllegalStateException if it cannot be cancelled, or if the refund is not the one the user saw
      * @throws org.springframework.dao.OptimisticLockingFailureException if someone else changed the booking meanwhile
      */
-    BookingDTO cancelBooking(Long bookingId, Long actorUserId, BigDecimal expectedRefund);
+    //BookingDTO cancelBooking(Long bookingId, Long actorUserId, BigDecimal expectedRefund);
 
     /**
      * Marks a booking as no-show, with the same checks and exceptions as changeStatus.

@@ -1,6 +1,7 @@
 package edu.sabanciuniv.hotelbookingapp.service.impl;
 
 import edu.sabanciuniv.hotelbookingapp.domain.BookingStatusRules;
+import edu.sabanciuniv.hotelbookingapp.domain.RefundCalculator;
 import edu.sabanciuniv.hotelbookingapp.domain.RefundPolicy;
 import edu.sabanciuniv.hotelbookingapp.event.BookingCancelledEvent;
 import edu.sabanciuniv.hotelbookingapp.exception.PriceChangedException;
@@ -9,12 +10,14 @@ import edu.sabanciuniv.hotelbookingapp.model.dto.AddressDTO;
 import edu.sabanciuniv.hotelbookingapp.model.dto.BookingDTO;
 import edu.sabanciuniv.hotelbookingapp.model.dto.BookingInitiationDTO;
 import edu.sabanciuniv.hotelbookingapp.model.dto.CancellationDTO;
+import edu.sabanciuniv.hotelbookingapp.model.dto.PaymentDTO;
 import edu.sabanciuniv.hotelbookingapp.model.dto.PaymentDetailsDTO;
 import edu.sabanciuniv.hotelbookingapp.model.dto.PaymentResult;
 import edu.sabanciuniv.hotelbookingapp.model.dto.RoomSelectionDTO;
 import edu.sabanciuniv.hotelbookingapp.model.dto.StayQuoteDTO;
 import edu.sabanciuniv.hotelbookingapp.model.enums.BookingStatus;
 import edu.sabanciuniv.hotelbookingapp.model.enums.BookingStatusTrigger;
+import edu.sabanciuniv.hotelbookingapp.model.enums.PaymentStatus;
 import edu.sabanciuniv.hotelbookingapp.repository.BookingRepository;
 import edu.sabanciuniv.hotelbookingapp.service.*;
 import jakarta.persistence.EntityNotFoundException;
@@ -30,6 +33,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 @Service
@@ -46,7 +50,7 @@ public class BookingServiceImpl implements BookingService {
     private final LoyaltyService loyaltyService;
     private final StaffService staffService;
     private final ApplicationEventPublisher eventPublisher;
-
+    private final RefundCalculator refundCalculator;
     private final BookingStatusRules statusRules = new BookingStatusRules();
     private final RefundPolicy refundPolicy = new RefundPolicy();
 
@@ -230,9 +234,9 @@ public class BookingServiceImpl implements BookingService {
         }
         Booking booking = findBooking(bookingId);
         BookingStatusTrigger trigger = findTrigger(booking, actorUserId);
-        if (newStatus == BookingStatus.CANCELLED) {
-            return cancel(booking, trigger);
-        }
+        //if (newStatus == BookingStatus.CANCELLED) {
+        //    return cancel(booking, trigger);
+        //}
         return mapBookingModelToBookingDto(applyStatus(booking, newStatus, trigger));
     }
 
@@ -242,10 +246,22 @@ public class BookingServiceImpl implements BookingService {
         Booking booking = findBooking(bookingId);
         BookingStatusTrigger trigger = findTrigger(booking, actorUserId);
         requireAllowed(booking, BookingStatus.CANCELLED, trigger);
-        return new CancellationDTO(mapBookingModelToBookingDto(booking), findRefund(booking, trigger),
-                refundPolicy.lastFreeDay(booking.getCheckinDate()));
+
+        BookingDTO bookingDTO = mapBookingModelToBookingDto(booking);
+        BigDecimal previewRefund = BigDecimal.ZERO;
+        Optional<PaymentDTO> paymentOpt = paymentService.findPaymentByBookingId(booking.getId());
+        if (paymentOpt.isPresent() && paymentOpt.get().getPaymentStatus() == PaymentStatus.COMPLETED) {
+            previewRefund = refundCalculator.calculateRefundAmount(bookingDTO, paymentOpt.get());
+        }
+
+        return new CancellationDTO(
+                bookingDTO,
+                previewRefund,
+                refundPolicy.lastFreeDay(booking.getCheckinDate())
+        );
     }
 
+    /** 
     @Override
     @Transactional
     public BookingDTO cancelBooking(Long bookingId, Long actorUserId, BigDecimal expectedRefund) {
@@ -270,7 +286,7 @@ public class BookingServiceImpl implements BookingService {
 
     private BigDecimal findRefund(Booking booking, BookingStatusTrigger trigger) {
         return refundPolicy.refundFor(booking.getPayment().getTotalPrice(), trigger, booking.getCheckinDate(), LocalDate.now());
-    }
+    }*/
 
     @Override
     @Transactional
