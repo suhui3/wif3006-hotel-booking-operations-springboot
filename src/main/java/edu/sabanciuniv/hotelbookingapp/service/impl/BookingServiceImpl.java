@@ -366,4 +366,5 @@ public class BookingServiceImpl implements BookingService {
                 .map(this::mapBookingModelToBookingDto)
                 .collect(Collectors.toList());
     }
+
 }

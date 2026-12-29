@@ -20,7 +20,7 @@ import lombok.RequiredArgsConstructor;
 
 @Service
 @RequiredArgsConstructor
-public class SimulatedRefundServiceImpl implements SimulatedRefundService{
+public class SimulatedRefundServiceImpl implements SimulatedRefundService {
 
     private final PaymentService paymentService;
     private final LoyaltyService loyaltyService;
@@ -43,6 +43,7 @@ public class SimulatedRefundServiceImpl implements SimulatedRefundService{
     }
 
     @EventListener
+    @Transactional
     public void handleBookingCancelled(BookingCancelledEvent event) {
         refund(event.bookingDTO(), event.cancelledBy());
     }

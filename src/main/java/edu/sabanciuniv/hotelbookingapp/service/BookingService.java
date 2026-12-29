@@ -7,6 +7,7 @@ import edu.sabanciuniv.hotelbookingapp.model.dto.CancellationDTO;
 import edu.sabanciuniv.hotelbookingapp.model.dto.PaymentDetailsDTO;
 import edu.sabanciuniv.hotelbookingapp.model.enums.BookingStatus;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 public interface BookingService {
