@@ -29,7 +29,7 @@ import java.time.LocalDateTime;
 @Entity
 @Table(name = "hotel_review",
         indexes = {
-                @Index(name = "ix_hotel_review_hotel_created", columnList = "hotel_id,created_at"),
+                @Index(name = "ix_hotel_review_hotel_created", columnList = "hotel_id,createdAt"),
                 @Index(name = "ix_hotel_review_customer", columnList = "customer_id")
         })
 @Getter

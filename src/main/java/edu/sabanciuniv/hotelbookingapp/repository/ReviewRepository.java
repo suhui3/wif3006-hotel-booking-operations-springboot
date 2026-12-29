@@ -25,7 +25,4 @@ public interface ReviewRepository extends JpaRepository<Review, Long> {
             GROUP BY r.hotel.id
             """)
     List<HotelReviewAggregateDTO> findHotelReviewAggregates();
-
-    @Query("SELECT AVG(r.rating) FROM Review r")
-    Double findGlobalAverageRating();
 }

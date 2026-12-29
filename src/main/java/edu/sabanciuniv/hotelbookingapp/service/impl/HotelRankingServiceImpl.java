@@ -1,5 +1,6 @@
 package edu.sabanciuniv.hotelbookingapp.service.impl;
 
+import edu.sabanciuniv.hotelbookingapp.domain.RankingCalculator;
 import edu.sabanciuniv.hotelbookingapp.model.dto.HotelAvailabilityDTO;
 import edu.sabanciuniv.hotelbookingapp.model.dto.HotelReviewAggregateDTO;
 import edu.sabanciuniv.hotelbookingapp.repository.ReviewRepository;
@@ -8,27 +9,24 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Service
 @Slf4j
 public class HotelRankingServiceImpl implements HotelRankingService {
 
     private final ReviewRepository reviewRepository;
-    private final double confidenceThreshold;
-    private final double defaultGlobalAverageRating;
+    private final RankingCalculator rankingCalculator;
 
     public HotelRankingServiceImpl(
             ReviewRepository reviewRepository,
             @Value("${hotel.ranking.confidence-threshold:10}") double confidenceThreshold,
-            @Value("${hotel.ranking.default-global-average:3.0}") double defaultGlobalAverageRating) {
+            @Value("${hotel.ranking.global-average:4.0}") double globalAverageRating) {
         this.reviewRepository = reviewRepository;
-        this.confidenceThreshold = confidenceThreshold;
-        this.defaultGlobalAverageRating = defaultGlobalAverageRating;
+        this.rankingCalculator = new RankingCalculator(confidenceThreshold, globalAverageRating);
     }
 
     @Override
@@ -37,88 +35,41 @@ public class HotelRankingServiceImpl implements HotelRankingService {
             return;
         }
 
-        List<HotelReviewAggregateDTO> aggregates = reviewRepository.findHotelReviewAggregates();
-        Map<Long, HotelReviewAggregateDTO> aggregateByHotelId = new HashMap<>();
-        aggregates.forEach(aggregate -> aggregateByHotelId.put(aggregate.getHotelId(), aggregate));
+        Map<Long, HotelReviewAggregateDTO> aggregates;
+        try {
+            aggregates = reviewRepository.findHotelReviewAggregates().stream()
+                    .collect(Collectors.toMap(HotelReviewAggregateDTO::getHotelId, Function.identity()));
+        } catch (RuntimeException e) {
+            // Customers can still search and book without the reviews
+            log.error("Could not load the hotel reviews; showing the hotels without them", e);
+            return;
+        }
 
-        double globalAverageRating = globalAverageRating(aggregates);
+        boolean canScore = rankingCalculator.hasValidConfiguration();
+        if (!canScore) {
+            log.error("The hotel.ranking settings are not valid; hotels get no recommended score");
+        }
+
         for (HotelAvailabilityDTO hotel : hotels) {
-            HotelReviewAggregateDTO aggregate = aggregateByHotelId.get(hotel.getId());
-            long reviewCount = aggregate == null ? 0 : aggregate.getReviewCount();
-            Double averageRating = aggregate == null ? null : aggregate.getAverageRating();
-
-            hotel.setReviewCount(reviewCount);
-            hotel.setAverageRating(averageRating);
-            hotel.setWeightedRecommendedScore(calculateWeightedScore(
-                    averageRating == null ? globalAverageRating : averageRating,
-                    reviewCount,
-                    globalAverageRating));
+            HotelReviewAggregateDTO aggregate = aggregates.get(hotel.getId());
+            if (aggregate != null) {
+                hotel.setAverageRating(aggregate.getAverageRating());
+                hotel.setReviewCount(aggregate.getReviewCount());
+            }
+            if (canScore) {
+                hotel.setWeightedRecommendedScore(
+                        rankingCalculator.weightedScore(hotel.getAverageRating(), hotel.getReviewCount()));
+            }
         }
     }
 
     @Override
-    public List<HotelAvailabilityDTO> rankRecommended(List<HotelAvailabilityDTO> hotels) {
-        if (!hasValidConfiguration()) {
-            log.error("Invalid recommended-ranking configuration; returning the existing search order");
-            return new ArrayList<>(hotels);
+    public void rankRecommended(List<HotelAvailabilityDTO> hotels) {
+        if (hotels.stream().anyMatch(hotel -> hotel.getWeightedRecommendedScore() == null)) {
+            log.warn("Recommended ranking is not available; keeping the existing search order");
+            return;
         }
-
-        List<HotelReviewAggregateDTO> aggregates = reviewRepository.findHotelReviewAggregates();
-        double globalAverageRating = globalAverageRating(aggregates);
-
-        for (HotelAvailabilityDTO hotel : hotels) {
-            double averageRating = hotel.getAverageRating() == null
-                    ? globalAverageRating
-                    : hotel.getAverageRating();
-            hotel.setWeightedRecommendedScore(calculateWeightedScore(
-                    averageRating,
-                    hotel.getReviewCount(),
-                    globalAverageRating));
-        }
-
-        hotels.sort(Comparator
-                .comparing(HotelAvailabilityDTO::getWeightedRecommendedScore,
-                        Comparator.nullsLast(Comparator.reverseOrder()))
-                .thenComparing(HotelAvailabilityDTO::getAverageRating,
-                        Comparator.nullsLast(Comparator.reverseOrder()))
-                .thenComparing(HotelAvailabilityDTO::getReviewCount,
-                        Comparator.reverseOrder())
-                .thenComparing(HotelAvailabilityDTO::getName,
-                        Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER))
-                .thenComparing(HotelAvailabilityDTO::getId,
-                        Comparator.nullsLast(Comparator.naturalOrder())));
-        return hotels;
+        hotels.sort(RankingCalculator.RECOMMENDED_ORDER);
     }
 
-    @Override
-    public double calculateWeightedScore(double averageRating, long reviewCount, double globalAverageRating) {
-        if (reviewCount == 0) {
-            return globalAverageRating;
-        }
-        return ((double) reviewCount / (reviewCount + confidenceThreshold)) * averageRating
-                + (confidenceThreshold / (reviewCount + confidenceThreshold)) * globalAverageRating;
-    }
-
-    private double globalAverageRating(List<HotelReviewAggregateDTO> aggregates) {
-        double average = aggregates.stream()
-                .filter(aggregate -> aggregate.getAverageRating() != null)
-                .mapToDouble(HotelReviewAggregateDTO::getAverageRating)
-                .average()
-                .orElse(defaultGlobalAverageRating);
-        return isUsableRating(average) ? average : defaultGlobalAverageRating;
-    }
-
-    private boolean hasValidConfiguration() {
-        return isFinite(confidenceThreshold)
-                && confidenceThreshold > 0
-                && isUsableRating(defaultGlobalAverageRating);
-    }
-
-    private boolean isUsableRating(double rating) {
-        return isFinite(rating) && rating >= 1 && rating <= 5;
-    }
-
-    private boolean isFinite(double value) {
-        return !Double.isNaN(value) && !Double.isInfinite(value);
-    }
 }

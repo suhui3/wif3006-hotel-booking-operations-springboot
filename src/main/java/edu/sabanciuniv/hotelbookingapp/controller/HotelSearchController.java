@@ -53,7 +53,6 @@ public class HotelSearchController {
             @RequestParam String checkinDate,
             @RequestParam String checkoutDate,
             @RequestParam(required = false) String sort,
-            @RequestParam(required = false, defaultValue = "false") boolean recommended,
             Model model,
             RedirectAttributes redirectAttributes) {
         try {
@@ -63,8 +62,7 @@ public class HotelSearchController {
             validateCheckinAndCheckoutDates(parsedCheckinDate, parsedCheckoutDate);
 
             log.info("Searching hotels for city {} between dates {} and {}", city, checkinDate, checkoutDate);
-            boolean useRecommendedRanking =
-                    recommended || "recommended".equalsIgnoreCase(sort);
+            boolean useRecommendedRanking = "recommended".equalsIgnoreCase(sort);
             List<HotelAvailabilityDTO> hotels = hotelSearchService.findAvailableHotelsByCityAndDate(
                     city, parsedCheckinDate, parsedCheckoutDate, useRecommendedRanking);
 
