@@ -13,6 +13,8 @@ import edu.sabanciuniv.hotelbookingapp.model.enums.PaymentStatus;
 import edu.sabanciuniv.hotelbookingapp.repository.PaymentRepository;
 import edu.sabanciuniv.hotelbookingapp.service.PaymentGateway;
 import edu.sabanciuniv.hotelbookingapp.service.PaymentService;
+import jakarta.persistence.EntityNotFoundException;
+import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -107,6 +109,21 @@ public class PaymentServiceImpl implements PaymentService {
                 .refundAmount(payment.getRefundAmount())
                 .currency(payment.getCurrency())
                 .paymentDate(payment.getPaymentDate())
+                .refundAt(payment.getRefundedAt())
+                .refundAmount(payment.getRefundAmount())
                 .build();
+    }
+
+    @Override
+    @Transactional
+    public PaymentDTO saveRefund(Long bookingId, BigDecimal refundAmount) {
+        Payment payment = paymentRepository.findByBookingId(bookingId)
+            .orElseThrow(()-> new EntityNotFoundException("Payment for booking ID: "+bookingId+" not found"));
+        payment.setPaymentStatus(PaymentStatus.REFUNDED);
+        payment.setRefundAmount(refundAmount);
+        payment.setRefundedAt(LocalDateTime.now());
+        Payment savedPayment = paymentRepository.save(payment);
+        log.info("Refund recorded for transaction ID: {}, amount: {}", savedPayment.getTransactionId(), refundAmount);
+        return mapToPaymentDTO(savedPayment);
     }
 }

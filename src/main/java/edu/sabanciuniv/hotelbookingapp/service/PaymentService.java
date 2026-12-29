@@ -6,6 +6,7 @@ import edu.sabanciuniv.hotelbookingapp.model.dto.BookingInitiationDTO;
 import edu.sabanciuniv.hotelbookingapp.model.dto.PaymentDetailsDTO;
 import edu.sabanciuniv.hotelbookingapp.model.dto.PaymentResult;
 import edu.sabanciuniv.hotelbookingapp.model.dto.PaymentDTO;
+import edu.sabanciuniv.hotelbookingapp.model.enums.PaymentStatus;
 
 import java.math.BigDecimal;
 import java.util.Optional;
@@ -36,4 +37,6 @@ public interface PaymentService {
     Payment savePayment(BookingInitiationDTO bookingInitiationDTO, Booking booking);
 
     Optional<PaymentDTO> findPaymentByBookingId(Long bookingId);
+
+    PaymentDTO saveRefund(Long bookingId, BigDecimal refundAmount);
 }

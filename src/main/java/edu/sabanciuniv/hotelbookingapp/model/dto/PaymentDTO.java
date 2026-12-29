@@ -24,4 +24,5 @@ public class PaymentDTO {
     private BigDecimal refundAmount;
     private BigDecimal totalPrice;
     private LocalDateTime paymentDate;
+    private LocalDateTime refundAt;
 }

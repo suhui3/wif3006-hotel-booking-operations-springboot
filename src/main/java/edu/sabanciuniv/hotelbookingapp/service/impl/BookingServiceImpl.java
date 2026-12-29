@@ -2,6 +2,7 @@ package edu.sabanciuniv.hotelbookingapp.service.impl;
 
 import edu.sabanciuniv.hotelbookingapp.domain.BookingStatusRules;
 import edu.sabanciuniv.hotelbookingapp.domain.RefundPolicy;
+import edu.sabanciuniv.hotelbookingapp.event.BookingCancelledEvent;
 import edu.sabanciuniv.hotelbookingapp.exception.PriceChangedException;
 import edu.sabanciuniv.hotelbookingapp.model.*;
 import edu.sabanciuniv.hotelbookingapp.model.dto.AddressDTO;
@@ -20,6 +21,8 @@ import jakarta.persistence.EntityNotFoundException;
 import org.springframework.transaction.annotation.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -42,6 +45,7 @@ public class BookingServiceImpl implements BookingService {
     private final HotelService hotelService;
     private final LoyaltyService loyaltyService;
     private final StaffService staffService;
+    private final ApplicationEventPublisher eventPublisher;
 
     private final BookingStatusRules statusRules = new BookingStatusRules();
     private final RefundPolicy refundPolicy = new RefundPolicy();
@@ -305,7 +309,14 @@ public class BookingServiceImpl implements BookingService {
         booking.setLastStatusTrigger(trigger);
         booking.setStatusChangedAt(now);
         // Flush now, so that a change made by someone else is found here and not after the caller has continued
-        return bookingRepository.saveAndFlush(booking);
+        Booking savedBooking = bookingRepository.saveAndFlush(booking);
+        BookingDTO bookingDTO = mapBookingModelToBookingDto(savedBooking);
+
+        if(newStatus == BookingStatus.CANCELLED){
+            eventPublisher.publishEvent(new BookingCancelledEvent(bookingDTO));
+        }
+        
+        return booking;
     }
 
     private void requireAllowed(Booking booking, BookingStatus newStatus, BookingStatusTrigger trigger) {

@@ -8,6 +8,7 @@ import edu.sabanciuniv.hotelbookingapp.domain.BillCalculator;
 import edu.sabanciuniv.hotelbookingapp.exception.BillGenerationException;
 import edu.sabanciuniv.hotelbookingapp.model.Booking;
 import edu.sabanciuniv.hotelbookingapp.model.User;
+import edu.sabanciuniv.hotelbookingapp.model.Hotel;
 import edu.sabanciuniv.hotelbookingapp.model.dto.*;
 import edu.sabanciuniv.hotelbookingapp.repository.BookingRepository;
 import edu.sabanciuniv.hotelbookingapp.service.*;
@@ -61,6 +62,8 @@ public class BillServiceImpl implements BillService{
         HotelDTO hotelDTO = hotelService.mapHotelToHotelDto(booking.getHotel());
         UserDTO userDTO = userService.findUserDTOByUsername(bookingDTO.getCustomerEmail());
         List<NightPriceDTO> nightPricesDTO = pricingService.findNightPrices(bookingId);
+
+        System.out.println("nightPrices size = " + (nightPricesDTO == null ? "null" : nightPricesDTO.size()));
 
         return billCalculator.calculateBill(bookingDTO, hotelDTO, userDTO, paymentDTO, nightPricesDTO);
     }
