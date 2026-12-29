@@ -43,6 +43,15 @@ public class Payment {
     @ColumnDefault("0")
     private BigDecimal discountAmount = BigDecimal.ZERO;
 
+    // The column default gives payments made before this column existed no refund
+    @Builder.Default
+    @Column(nullable = false, precision = 19, scale = 2)
+    @ColumnDefault("0")
+    private BigDecimal refundAmount = BigDecimal.ZERO;
+
+    @Column(nullable = true)
+    private LocalDateTime refundedAt;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private PaymentStatus paymentStatus;

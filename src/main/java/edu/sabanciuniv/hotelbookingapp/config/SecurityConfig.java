@@ -36,7 +36,9 @@ public class SecurityConfig {
                 new AntPathRequestMatcher("/admin/users/*/status", "POST"),
                 new AntPathRequestMatcher("/forgot-password", "POST"),
                 new AntPathRequestMatcher("/reset-password/**", "POST"),
-                new AntPathRequestMatcher("/booking/payment", "POST"))));
+                new AntPathRequestMatcher("/booking/payment", "POST"),
+                new AntPathRequestMatcher("/customer/bookings/*/cancel", "POST"),
+                new AntPathRequestMatcher("/manager/bookings/*/status", "POST"))));
 
         http.authorizeHttpRequests((authorize) ->
                         authorize.requestMatchers("/css/**", "/js/**", "/webjars/**", "/img/**").permitAll()

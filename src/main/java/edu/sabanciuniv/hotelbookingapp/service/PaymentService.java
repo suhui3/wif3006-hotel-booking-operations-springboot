@@ -24,6 +24,11 @@ public interface PaymentService {
     Payment savePayment(Booking booking, BigDecimal total, BigDecimal discount, PaymentResult result);
 
     /**
+     * Records a simulated refund on the payment (UC-13).
+     */
+    void refund(Payment payment, BigDecimal amount);
+
+    /**
      * Saves a completed card payment without a discount, for demo data.
      */
     Payment savePayment(BookingInitiationDTO bookingInitiationDTO, Booking booking);

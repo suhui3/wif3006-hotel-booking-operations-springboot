@@ -20,6 +20,7 @@ import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Service
@@ -56,6 +57,15 @@ public class PaymentServiceImpl implements PaymentService {
     @Override
     public Payment savePayment(Booking booking, BigDecimal total, BigDecimal discount, PaymentResult result) {
         return save(booking, total, discount, result);
+    }
+
+    @Override
+    public void refund(Payment payment, BigDecimal amount) {
+        payment.setPaymentStatus(PaymentStatus.REFUNDED);
+        payment.setRefundAmount(amount);
+        payment.setRefundedAt(LocalDateTime.now());
+        paymentRepository.save(payment);
+        log.info("Payment with transaction ID {} is refunded", payment.getTransactionId());
     }
 
     @Override

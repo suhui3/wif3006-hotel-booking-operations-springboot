@@ -3,9 +3,11 @@ package edu.sabanciuniv.hotelbookingapp.service;
 import edu.sabanciuniv.hotelbookingapp.model.Booking;
 import edu.sabanciuniv.hotelbookingapp.model.dto.BookingDTO;
 import edu.sabanciuniv.hotelbookingapp.model.dto.BookingInitiationDTO;
+import edu.sabanciuniv.hotelbookingapp.model.dto.CancellationDTO;
 import edu.sabanciuniv.hotelbookingapp.model.dto.PaymentDetailsDTO;
 import edu.sabanciuniv.hotelbookingapp.model.enums.BookingStatus;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 public interface BookingService {
@@ -38,13 +40,32 @@ public interface BookingService {
 
     /**
      * Changes the status for the customer of the booking, or for a manager or staff member of its hotel.
-     * Who may make which change, and when, is in BookingStatusRules.
+     * Who may make which change, and when, is in BookingStatusRules. A change to CANCELLED also gives the refund, as
+     * in cancelBooking.
      *
      * @throws jakarta.persistence.EntityNotFoundException if the booking does not exist or is not theirs
      * @throws IllegalStateException if the change is not allowed
      * @throws org.springframework.dao.OptimisticLockingFailureException if someone else changed the booking meanwhile
      */
     BookingDTO changeStatus(Long bookingId, BookingStatus newStatus, Long actorUserId);
+
+    /**
+     * What the user would get back if they cancelled the booking today (UC-13). Changes nothing.
+     *
+     * @throws jakarta.persistence.EntityNotFoundException if the booking does not exist or is not theirs
+     * @throws IllegalStateException if it cannot be cancelled. The message can be shown to the user.
+     */
+    CancellationDTO previewCancellation(Long bookingId, Long actorUserId);
+
+    /**
+     * Cancels the booking, records the refund and returns the loyalty points together, or does nothing at all. The
+     * rules are in RefundPolicy. The points are returned only with a refund.
+     *
+     * @param expectedRefund the refund the user saw
+     * @throws IllegalStateException if it cannot be cancelled, or if the refund is not the one the user saw
+     * @throws org.springframework.dao.OptimisticLockingFailureException if someone else changed the booking meanwhile
+     */
+    BookingDTO cancelBooking(Long bookingId, Long actorUserId, BigDecimal expectedRefund);
 
     /**
      * Marks a booking as no-show, with the same checks and exceptions as changeStatus.

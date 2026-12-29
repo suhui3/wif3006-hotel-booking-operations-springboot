@@ -1,11 +1,13 @@
 package edu.sabanciuniv.hotelbookingapp.service.impl;
 
 import edu.sabanciuniv.hotelbookingapp.domain.BookingStatusRules;
+import edu.sabanciuniv.hotelbookingapp.domain.RefundPolicy;
 import edu.sabanciuniv.hotelbookingapp.exception.PriceChangedException;
 import edu.sabanciuniv.hotelbookingapp.model.*;
 import edu.sabanciuniv.hotelbookingapp.model.dto.AddressDTO;
 import edu.sabanciuniv.hotelbookingapp.model.dto.BookingDTO;
 import edu.sabanciuniv.hotelbookingapp.model.dto.BookingInitiationDTO;
+import edu.sabanciuniv.hotelbookingapp.model.dto.CancellationDTO;
 import edu.sabanciuniv.hotelbookingapp.model.dto.PaymentDetailsDTO;
 import edu.sabanciuniv.hotelbookingapp.model.dto.PaymentResult;
 import edu.sabanciuniv.hotelbookingapp.model.dto.RoomSelectionDTO;
@@ -42,6 +44,7 @@ public class BookingServiceImpl implements BookingService {
     private final StaffService staffService;
 
     private final BookingStatusRules statusRules = new BookingStatusRules();
+    private final RefundPolicy refundPolicy = new RefundPolicy();
 
 
     @Override
@@ -177,6 +180,7 @@ public class BookingServiceImpl implements BookingService {
                 .roomSelections(roomSelections)
                 .totalPrice(booking.getPayment().getTotalPrice())
                 .discountAmount(booking.getPayment().getDiscountAmount())
+                .refundAmount(booking.getPayment().getRefundAmount())
                 .hotelName(booking.getHotel().getName())
                 .hotelAddress(addressDto)
                 .customerName(customerUser.getName() + " " + customerUser.getLastName())
@@ -221,7 +225,47 @@ public class BookingServiceImpl implements BookingService {
             throw new IllegalArgumentException("Select a booking status");
         }
         Booking booking = findBooking(bookingId);
-        return mapBookingModelToBookingDto(applyStatus(booking, newStatus, findTrigger(booking, actorUserId)));
+        BookingStatusTrigger trigger = findTrigger(booking, actorUserId);
+        if (newStatus == BookingStatus.CANCELLED) {
+            return cancel(booking, trigger);
+        }
+        return mapBookingModelToBookingDto(applyStatus(booking, newStatus, trigger));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public CancellationDTO previewCancellation(Long bookingId, Long actorUserId) {
+        Booking booking = findBooking(bookingId);
+        BookingStatusTrigger trigger = findTrigger(booking, actorUserId);
+        requireAllowed(booking, BookingStatus.CANCELLED, trigger);
+        return new CancellationDTO(mapBookingModelToBookingDto(booking), findRefund(booking, trigger),
+                refundPolicy.lastFreeDay(booking.getCheckinDate()));
+    }
+
+    @Override
+    @Transactional
+    public BookingDTO cancelBooking(Long bookingId, Long actorUserId, BigDecimal expectedRefund) {
+        Booking booking = findBooking(bookingId);
+        BookingStatusTrigger trigger = findTrigger(booking, actorUserId);
+        requireAllowed(booking, BookingStatus.CANCELLED, trigger);
+        if (findRefund(booking, trigger).compareTo(expectedRefund) != 0) {
+            throw new IllegalStateException("The refund has changed since you opened the page. Check it and confirm again.");
+        }
+        return cancel(booking, trigger);
+    }
+
+    private BookingDTO cancel(Booking booking, BookingStatusTrigger trigger) {
+        BigDecimal refund = findRefund(booking, trigger);
+        applyStatus(booking, BookingStatus.CANCELLED, trigger);
+        if (refund.signum() > 0) {
+            paymentService.refund(booking.getPayment(), refund);
+            loyaltyService.returnPoints(booking.getId());
+        }
+        return mapBookingModelToBookingDto(booking);
+    }
+
+    private BigDecimal findRefund(Booking booking, BookingStatusTrigger trigger) {
+        return refundPolicy.refundFor(booking.getPayment().getTotalPrice(), trigger, booking.getCheckinDate(), LocalDate.now());
     }
 
     @Override
@@ -248,8 +292,7 @@ public class BookingServiceImpl implements BookingService {
 
     // The only place that changes the status of a saved booking
     private Booking applyStatus(Booking booking, BookingStatus newStatus, BookingStatusTrigger trigger) {
-        statusRules.checkChange(booking.getStatus(), newStatus, trigger,
-                booking.getCheckinDate(), booking.getCheckoutDate(), LocalDate.now());
+        requireAllowed(booking, newStatus, trigger);
 
         LocalDateTime now = LocalDateTime.now();
         booking.setStatus(newStatus);
@@ -263,6 +306,11 @@ public class BookingServiceImpl implements BookingService {
         booking.setStatusChangedAt(now);
         // Flush now, so that a change made by someone else is found here and not after the caller has continued
         return bookingRepository.saveAndFlush(booking);
+    }
+
+    private void requireAllowed(Booking booking, BookingStatus newStatus, BookingStatusTrigger trigger) {
+        statusRules.checkChange(booking.getStatus(), newStatus, trigger,
+                booking.getCheckinDate(), booking.getCheckoutDate(), LocalDate.now());
     }
 
     // A user without a link to the booking gets the same error as for a booking that does not exist

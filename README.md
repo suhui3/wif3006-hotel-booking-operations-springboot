@@ -182,6 +182,8 @@ A declined payment is saved as Failed in the `payment` table, without a booking.
 
 Log in as `manager1@hotel.com`. `customer1@hotel.com` has one booking in each status at **Swissotel The Bosphorus Istanbul** (UC-11). The dates are counted from the day the database was created.
 
+To cancel a booking as a customer (UC-13), log in as `customer1@hotel.com`, open a Confirmed booking and choose Cancel booking. The one with check-in in 5 days gives a full refund. The one with check-in tomorrow can be cancelled without a refund, because free cancellation ends 2 days before check-in. A manager can also cancel before the check-in date, always with a full refund.
+
 One more Confirmed booking had its check-in yesterday. Mark it as no-show on its page, or let the daily job do it (UC-15). The job runs at 12:00. To run it every minute for a demo, start the app with this environment variable:
 
 ```sh
