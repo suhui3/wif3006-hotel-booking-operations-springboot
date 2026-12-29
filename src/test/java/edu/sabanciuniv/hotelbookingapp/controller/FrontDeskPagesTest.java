@@ -168,7 +168,7 @@ class FrontDeskPagesTest {
         mockMvc.perform(post(url + "/check-out").with(STAFF))
                 .andExpect(redirectedUrl(url))
                 .andExpect(flash().attribute("message", "The guest is checked out. Now Dirty: room 205."))
-                .andExpect(flash().attribute("warningMessage", containsString("points could not be added")));
+                .andExpect(flash().attribute("warningMessage", containsString("because the check-in time was not recorded")));
         mockMvc.perform(get(url).with(STAFF))
                 .andExpect(content().string(containsString("Final bill")))
                 .andExpect(content().string(not(containsString("Nights stayed"))));

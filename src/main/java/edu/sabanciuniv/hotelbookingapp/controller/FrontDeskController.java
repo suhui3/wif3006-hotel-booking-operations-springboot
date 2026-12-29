@@ -102,8 +102,9 @@ public class FrontDeskController {
             String message = "The guest is checked out" + nights + ". Now Dirty: room "
                     + String.join(", ", result.getRoomNumbers()) + ".";
             if (result.getPointsEarned() == null) {
+                String reason = result.getNightsStayed() == null ? " because the check-in time was not recorded" : "";
                 redirectAttributes.addFlashAttribute("warningMessage",
-                        "The loyalty points could not be added. The check-out itself is complete.");
+                        "The loyalty points could not be added" + reason + ". The check-out itself is complete.");
             } else {
                 message += " Loyalty points earned: " + result.getPointsEarned() + ".";
             }

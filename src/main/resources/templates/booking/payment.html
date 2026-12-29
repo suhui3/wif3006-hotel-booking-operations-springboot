@@ -150,6 +150,7 @@
             loyaltyPoints.addEventListener('beforeinput', event => {
                 if (event.data !== null && !digitsOnly.test(event.data)) {
                     event.preventDefault();
+                    pointsHint.classList.remove('d-none');
                 }
             });
             loyaltyPoints.addEventListener('paste', event => {
@@ -163,13 +164,17 @@
                 }
             });
             // Some keyboards and other input methods cannot cancel beforeinput.
-            loyaltyPoints.addEventListener('input', () => {
+            loyaltyPoints.addEventListener('input', event => {
                 if (loyaltyPoints.validity.badInput || !digitsOnly.test(loyaltyPoints.value)) {
                     loyaltyPoints.value = lastValidPoints;
+                    pointsHint.classList.remove('d-none');
                     return;
                 }
                 lastValidPoints = loyaltyPoints.value;
-                pointsHint.classList.add('d-none');
+                // Typing 100.5 leaves 1005, so more digits do not hide the hint. Correcting the amount does.
+                if (event.inputType !== 'insertText') {
+                    pointsHint.classList.add('d-none');
+                }
             });
         }
 
