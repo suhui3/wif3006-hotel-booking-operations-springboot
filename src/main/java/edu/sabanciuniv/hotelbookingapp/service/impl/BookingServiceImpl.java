@@ -1,7 +1,6 @@
 package edu.sabanciuniv.hotelbookingapp.service.impl;
 
 import edu.sabanciuniv.hotelbookingapp.domain.BookingStatusRules;
-import edu.sabanciuniv.hotelbookingapp.domain.RefundCalculator;
 import edu.sabanciuniv.hotelbookingapp.domain.RefundPolicy;
 import edu.sabanciuniv.hotelbookingapp.event.BookingCancelledEvent;
 import edu.sabanciuniv.hotelbookingapp.exception.PriceChangedException;
@@ -50,7 +49,6 @@ public class BookingServiceImpl implements BookingService {
     private final LoyaltyService loyaltyService;
     private final StaffService staffService;
     private final ApplicationEventPublisher eventPublisher;
-    private final RefundCalculator refundCalculator;
     private final BookingStatusRules statusRules = new BookingStatusRules();
     private final RefundPolicy refundPolicy = new RefundPolicy();
 
@@ -251,7 +249,7 @@ public class BookingServiceImpl implements BookingService {
         BigDecimal previewRefund = BigDecimal.ZERO;
         Optional<PaymentDTO> paymentOpt = paymentService.findPaymentByBookingId(booking.getId());
         if (paymentOpt.isPresent() && paymentOpt.get().getPaymentStatus() == PaymentStatus.COMPLETED) {
-            previewRefund = refundCalculator.calculateRefundAmount(bookingDTO, paymentOpt.get());
+            previewRefund = refundPolicy.refundFor(paymentOpt.get().getTotalPrice(), trigger, booking.getCheckinDate(), LocalDate.now());
         }
 
         return new CancellationDTO(
@@ -329,10 +327,10 @@ public class BookingServiceImpl implements BookingService {
         BookingDTO bookingDTO = mapBookingModelToBookingDto(savedBooking);
 
         if(newStatus == BookingStatus.CANCELLED){
-            eventPublisher.publishEvent(new BookingCancelledEvent(bookingDTO));
+            eventPublisher.publishEvent(new BookingCancelledEvent(bookingDTO, trigger));
         }
         
-        return booking;
+        return savedBooking;
     }
 
     private void requireAllowed(Booking booking, BookingStatus newStatus, BookingStatusTrigger trigger) {
