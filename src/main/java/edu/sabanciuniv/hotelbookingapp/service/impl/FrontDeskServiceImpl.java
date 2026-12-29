@@ -110,7 +110,8 @@ public class FrontDeskServiceImpl implements FrontDeskService {
             result.setEarlyCheckOut(today.isBefore(booking.getCheckoutDate()));
             result.setOverdue(frontDeskRules.isOverdue(booking.getCheckoutDate(), today));
             result.setNightsStayed(nightsStayed(booking, today));
-        } else if (booking.getStatus() == BookingStatus.CHECKED_OUT) {
+        } else if (booking.getStatus() == BookingStatus.CHECKED_OUT
+                && booking.getCheckedInAt() != null && booking.getCheckedOutAt() != null) {
             result.setNightsStayed(nightsStayed(booking, booking.getCheckedOutAt().toLocalDate()));
         }
         return result;
