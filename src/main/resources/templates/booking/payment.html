@@ -85,6 +85,9 @@
                                         name="preview" value="true" formnovalidate>Preview discount</button>
                                 <a th:if="${selectedPoints > 0}" class="btn btn-link" th:href="@{/booking/payment}">Remove discount</a>
                             </div>
+                            <div id="pointsHint" class="col-12 form-text text-danger d-none" role="alert">
+                                Enter digits only, for example 1000.
+                            </div>
                         </div>
                         <p th:if="${selectedPoints > 0}">
                             Loyalty discount <strong th:text="'$ ' + ${#numbers.formatDecimal(loyaltyDiscount, 1, 'COMMA', 2, 'POINT')}"></strong>
@@ -141,6 +144,7 @@
         const loyaltyPoints = document.getElementById('loyaltyPoints');
         if (loyaltyPoints) {
             const digitsOnly = /^[0-9]*$/;
+            const pointsHint = document.getElementById('pointsHint');
             let lastValidPoints = loyaltyPoints.value;
 
             loyaltyPoints.addEventListener('beforeinput', event => {
@@ -149,8 +153,13 @@
                 }
             });
             loyaltyPoints.addEventListener('paste', event => {
-                if (!digitsOnly.test(event.clipboardData.getData('text'))) {
-                    event.preventDefault();
+                // Copied numbers often have spaces around them
+                event.preventDefault();
+                const pasted = event.clipboardData.getData('text').trim();
+                const valid = pasted !== '' && digitsOnly.test(pasted);
+                pointsHint.classList.toggle('d-none', valid);
+                if (valid) {
+                    document.execCommand('insertText', false, pasted);
                 }
             });
             // Some keyboards and other input methods cannot cancel beforeinput.
@@ -160,6 +169,7 @@
                     return;
                 }
                 lastValidPoints = loyaltyPoints.value;
+                pointsHint.classList.add('d-none');
             });
         }
 
