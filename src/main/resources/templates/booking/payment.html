@@ -77,12 +77,16 @@
                             <label for="loyaltyPoints" class="col-auto col-form-label">Points to redeem</label>
                             <div class="col-auto">
                                 <input id="loyaltyPoints" class="form-control" type="number" name="points" form="paymentForm"
-                                       min="0" step="100" th:max="${maxRedeemablePoints}" th:value="${selectedPoints}" required>
+                                       inputmode="numeric" min="0" step="100" th:max="${maxRedeemablePoints}"
+                                       th:value="${selectedPoints}" required>
                             </div>
                             <div class="col-auto">
                                 <button type="submit" class="btn btn-outline-primary" form="paymentForm"
                                         name="preview" value="true" formnovalidate>Preview discount</button>
                                 <a th:if="${selectedPoints > 0}" class="btn btn-link" th:href="@{/booking/payment}">Remove discount</a>
+                            </div>
+                            <div id="pointsHint" class="col-12 form-text text-danger d-none" role="alert">
+                                Enter digits only, for example 1000.
                             </div>
                         </div>
                         <p th:if="${selectedPoints > 0}">
@@ -137,6 +141,43 @@
 </th:block>
 <th:block layout:fragment="additional-scripts">
     <script>
+        const loyaltyPoints = document.getElementById('loyaltyPoints');
+        if (loyaltyPoints) {
+            const digitsOnly = /^[0-9]*$/;
+            const pointsHint = document.getElementById('pointsHint');
+            let lastValidPoints = loyaltyPoints.value;
+
+            loyaltyPoints.addEventListener('beforeinput', event => {
+                if (event.data !== null && !digitsOnly.test(event.data)) {
+                    event.preventDefault();
+                    pointsHint.classList.remove('d-none');
+                }
+            });
+            loyaltyPoints.addEventListener('paste', event => {
+                // Copied numbers often have spaces around them
+                event.preventDefault();
+                const pasted = event.clipboardData.getData('text').trim();
+                const valid = pasted !== '' && digitsOnly.test(pasted);
+                pointsHint.classList.toggle('d-none', valid);
+                if (valid) {
+                    document.execCommand('insertText', false, pasted);
+                }
+            });
+            // Some keyboards and other input methods cannot cancel beforeinput.
+            loyaltyPoints.addEventListener('input', event => {
+                if (loyaltyPoints.validity.badInput || !digitsOnly.test(loyaltyPoints.value)) {
+                    loyaltyPoints.value = lastValidPoints;
+                    pointsHint.classList.remove('d-none');
+                    return;
+                }
+                lastValidPoints = loyaltyPoints.value;
+                // Typing 100.5 leaves 1005, so more digits do not hide the hint. Correcting the amount does.
+                if (event.inputType !== 'insertText') {
+                    pointsHint.classList.add('d-none');
+                }
+            });
+        }
+
         document.getElementById('cardholderName').addEventListener('input', function(e) {
             this.value = this.value.replace(/[^a-zA-Z\s]/g, ''); // Allow only letters and spaces
         });

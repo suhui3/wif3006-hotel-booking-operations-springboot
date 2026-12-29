@@ -4,6 +4,8 @@ import edu.sabanciuniv.hotelbookingapp.initialize.FrontDeskDemoData;
 import edu.sabanciuniv.hotelbookingapp.model.dto.FrontDeskDTO;
 import edu.sabanciuniv.hotelbookingapp.model.dto.FrontDeskRowDTO;
 import edu.sabanciuniv.hotelbookingapp.model.dto.RoomSlotDTO;
+import edu.sabanciuniv.hotelbookingapp.repository.BookingRepository;
+import edu.sabanciuniv.hotelbookingapp.repository.CustomerRepository;
 import edu.sabanciuniv.hotelbookingapp.repository.HotelRepository;
 import edu.sabanciuniv.hotelbookingapp.service.FrontDeskService;
 import org.junit.jupiter.api.BeforeEach;
@@ -46,6 +48,10 @@ class FrontDeskPagesTest {
     private FrontDeskService frontDeskService;
     @Autowired
     private HotelRepository hotelRepository;
+    @Autowired
+    private BookingRepository bookingRepository;
+    @Autowired
+    private CustomerRepository customerRepository;
 
     private Long hotelId;
     private FrontDeskDTO lists;
@@ -130,6 +136,42 @@ class FrontDeskPagesTest {
         // A second click on an old page
         mockMvc.perform(post(url + "/check-out").with(STAFF))
                 .andExpect(flash().attribute("errorMessage", "This booking is already checked-out"));
+    }
+
+    @Test
+    void staffCanViewFinalBillForALegacyLoyaltyStayWithoutTimestamps() throws Exception {
+        Long customerId = customerRepository.findByUsername("loyalty@hotel.com").orElseThrow().getId();
+        var booking = bookingRepository.findBookingsByCustomerId(customerId).get(0);
+        booking.setCheckedInAt(null);
+        booking.setCheckedOutAt(null);
+        bookingRepository.saveAndFlush(booking);
+
+        mockMvc.perform(get("/staff/front-desk/bookings/" + booking.getId())
+                        .with(user("staff6@hotel.com").roles("HOTEL_STAFF")))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Final bill")))
+                .andExpect(content().string(not(containsString("Nights stayed"))));
+    }
+
+    @Test
+    void guestWithoutACheckInTimeCanStillCheckOut() throws Exception {
+        String url = bookingUrl("Priya Nair");
+        Long bookingId = Long.valueOf(url.substring(url.lastIndexOf('/') + 1));
+        var booking = bookingRepository.findById(bookingId).orElseThrow();
+        booking.setCheckedInAt(null);
+        bookingRepository.saveAndFlush(booking);
+
+        mockMvc.perform(get(url).with(STAFF))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("/check-out\"")))
+                .andExpect(content().string(not(containsString("Nights stayed"))));
+        mockMvc.perform(post(url + "/check-out").with(STAFF))
+                .andExpect(redirectedUrl(url))
+                .andExpect(flash().attribute("message", "The guest is checked out. Now Dirty: room 205."))
+                .andExpect(flash().attribute("warningMessage", containsString("because the check-in time was not recorded")));
+        mockMvc.perform(get(url).with(STAFF))
+                .andExpect(content().string(containsString("Final bill")))
+                .andExpect(content().string(not(containsString("Nights stayed"))));
     }
 
     @Test

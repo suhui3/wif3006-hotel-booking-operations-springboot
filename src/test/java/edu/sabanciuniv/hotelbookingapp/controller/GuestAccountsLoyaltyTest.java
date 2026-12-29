@@ -3,20 +3,28 @@ package edu.sabanciuniv.hotelbookingapp.controller;
 import edu.sabanciuniv.hotelbookingapp.domain.LoyaltyRules;
 import edu.sabanciuniv.hotelbookingapp.model.Booking;
 import edu.sabanciuniv.hotelbookingapp.model.Customer;
+import edu.sabanciuniv.hotelbookingapp.model.RoomAssignment;
+import edu.sabanciuniv.hotelbookingapp.model.RoomUnit;
 import edu.sabanciuniv.hotelbookingapp.model.User;
 import edu.sabanciuniv.hotelbookingapp.model.dto.BookingDTO;
+import edu.sabanciuniv.hotelbookingapp.model.dto.BookingInitiationDTO;
 import edu.sabanciuniv.hotelbookingapp.model.enums.BookingStatus;
+import edu.sabanciuniv.hotelbookingapp.model.enums.HousekeepingStatus;
 import edu.sabanciuniv.hotelbookingapp.model.enums.LoyaltyTier;
 import edu.sabanciuniv.hotelbookingapp.model.enums.LoyaltyTransactionType;
 import edu.sabanciuniv.hotelbookingapp.model.enums.RoleType;
+import edu.sabanciuniv.hotelbookingapp.model.enums.RoomType;
 import edu.sabanciuniv.hotelbookingapp.repository.BookingRepository;
 import edu.sabanciuniv.hotelbookingapp.repository.CustomerRepository;
 import edu.sabanciuniv.hotelbookingapp.repository.HotelRepository;
 import edu.sabanciuniv.hotelbookingapp.repository.LoyaltyTransactionRepository;
 import edu.sabanciuniv.hotelbookingapp.repository.PaymentRepository;
 import edu.sabanciuniv.hotelbookingapp.repository.RoleRepository;
+import edu.sabanciuniv.hotelbookingapp.repository.RoomAssignmentRepository;
+import edu.sabanciuniv.hotelbookingapp.repository.RoomUnitRepository;
 import edu.sabanciuniv.hotelbookingapp.repository.UserRepository;
 import edu.sabanciuniv.hotelbookingapp.service.LoyaltyService;
+import edu.sabanciuniv.hotelbookingapp.service.PaymentService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -70,7 +78,10 @@ class GuestAccountsLoyaltyTest {
     @Autowired private CustomerRepository customers;
     @Autowired private BookingRepository bookings;
     @Autowired private PaymentRepository payments;
+    @Autowired private PaymentService paymentService;
     @Autowired private HotelRepository hotels;
+    @Autowired private RoomUnitRepository roomUnits;
+    @Autowired private RoomAssignmentRepository assignments;
     @Autowired private LoyaltyTransactionRepository transactions;
     @Autowired private LoyaltyService loyalty;
     @Autowired private JdbcTemplate jdbc;
@@ -231,6 +242,40 @@ class GuestAccountsLoyaltyTest {
     }
 
     @Test
+    void frontDeskCheckoutStaysCommittedWhenTheRealPointsAwardFails() throws Exception {
+        Customer customer = createStandardCustomer("loyalty-award-failure@hotel.com");
+        customer.setLoyaltyPoints(Long.MAX_VALUE);
+        customer.setLifetimePoints(Long.MAX_VALUE);
+        customers.save(customer);
+        var hotel = hotels.findByName("Hotel Adlon Kempinski Berlin").orElseThrow();
+        RoomUnit room = roomUnits.save(RoomUnit.builder().hotel(hotel).roomType(RoomType.SINGLE)
+                .roomNumber("M1-TEST").build());
+        try {
+            LocalDate today = LocalDate.now();
+            Booking stay = bookings.save(Booking.builder().customer(customer).hotel(hotel)
+                    .status(BookingStatus.CHECKED_IN).checkinDate(today.minusDays(2)).checkoutDate(today)
+                    .checkedInAt(today.minusDays(2).atTime(15, 0)).build());
+            bookingIds.add(stay.getId());
+            paymentService.savePayment(BookingInitiationDTO.builder().totalPrice(BigDecimal.valueOf(240)).build(), stay);
+            RoomAssignment assignment = assignments.save(RoomAssignment.builder().booking(stay).roomUnit(room).build());
+            try {
+                String details = "/staff/front-desk/bookings/" + stay.getId();
+                mvc.perform(post(details + "/check-out").with(user("staff3@hotel.com").roles("HOTEL_STAFF")))
+                        .andExpect(redirectedUrl(details))
+                        .andExpect(flash().attribute("warningMessage", containsString("check-out itself is complete")));
+                assertEquals(BookingStatus.CHECKED_OUT, bookings.findById(stay.getId()).orElseThrow().getStatus());
+                assertEquals(HousekeepingStatus.DIRTY, roomUnits.findById(room.getId()).orElseThrow().getHousekeepingStatus());
+                assertEquals(Long.MAX_VALUE, loyalty.getSummary(customer.getId()).balance());
+                assertTrue(transactions.findByBookingIdAndType(stay.getId(), LoyaltyTransactionType.EARN).isEmpty());
+            } finally {
+                assignments.deleteById(assignment.getId());
+            }
+        } finally {
+            roomUnits.deleteById(room.getId());
+        }
+    }
+
+    @Test
     void checkoutPreviewsAndRecordsDiscountOnlyWithSuccessfulPayment() throws Exception {
         assertEquals(2100, LoyaltyRules.maxRedeemablePoints(5000, new BigDecimal("530.40")));
         assertEquals(new BigDecimal("105.00"), LoyaltyRules.discountFor(5000, 2100, new BigDecimal("530.40")));
@@ -250,10 +295,18 @@ class GuestAccountsLoyaltyTest {
         mvc.perform(get(PAYMENT).session(session).with(guest).param("points", "500"))
                 .andExpect(status().isOk()).andExpect(model().attribute("selectedPoints", 500L))
                 .andExpect(content().string(containsString("$ 25.00")))
+                .andExpect(content().string(containsString("inputmode=\"numeric\"")))
                 .andExpect(content().string(containsString("name=\"points\" form=\"paymentForm\"")));
         mvc.perform(get(PAYMENT).session(session).with(guest))
                 .andExpect(model().attribute("selectedPoints", 0L));
         long bookingCount = bookings.count();
+        mvc.perform(post(PAYMENT).session(session).with(csrf()).with(guest)
+                        .param("preview", "true").param("points", "100.5"))
+                .andExpect(redirectedUrl(PAYMENT))
+                .andExpect(flash().attribute("errorMessage", containsString("whole number")));
+        mvc.perform(pay(session, "4111111111111111", "100.5", "0"))
+                .andExpect(redirectedUrl(PAYMENT))
+                .andExpect(flash().attribute("errorMessage", containsString("whole number")));
         mvc.perform(pay(session, "4111111111111111", "500", "0"))
                 .andExpect(redirectedUrl(PAYMENT + "?points=500"))
                 .andExpect(flash().attribute("errorMessage", containsString("Review the updated amount")));

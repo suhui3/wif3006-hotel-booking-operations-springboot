@@ -21,12 +21,14 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.WebDataBinder;
+import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.InitBinder;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.math.BigDecimal;
@@ -136,6 +138,15 @@ public class BookingController {
 
     private String redirectToDiscountPreview(long points, RedirectAttributes redirectAttributes) {
         redirectAttributes.addAttribute("points", points);
+        return "redirect:/booking/payment";
+    }
+
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public String invalidPointsAmount(MethodArgumentTypeMismatchException error, RedirectAttributes redirectAttributes) {
+        if (!"points".equals(error.getName()) && !"previewedPoints".equals(error.getName())) {
+            throw error;
+        }
+        redirectAttributes.addFlashAttribute("errorMessage", "Enter a whole number of loyalty points in increments of 100.");
         return "redirect:/booking/payment";
     }
 
