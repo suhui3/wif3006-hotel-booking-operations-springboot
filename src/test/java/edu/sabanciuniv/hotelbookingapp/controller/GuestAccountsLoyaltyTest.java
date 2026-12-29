@@ -295,6 +295,7 @@ class GuestAccountsLoyaltyTest {
         mvc.perform(get(PAYMENT).session(session).with(guest).param("points", "500"))
                 .andExpect(status().isOk()).andExpect(model().attribute("selectedPoints", 500L))
                 .andExpect(content().string(containsString("$ 25.00")))
+                .andExpect(content().string(containsString("inputmode=\"numeric\"")))
                 .andExpect(content().string(containsString("name=\"points\" form=\"paymentForm\"")));
         mvc.perform(get(PAYMENT).session(session).with(guest))
                 .andExpect(model().attribute("selectedPoints", 0L));

@@ -77,7 +77,8 @@
                             <label for="loyaltyPoints" class="col-auto col-form-label">Points to redeem</label>
                             <div class="col-auto">
                                 <input id="loyaltyPoints" class="form-control" type="number" name="points" form="paymentForm"
-                                       min="0" step="100" th:max="${maxRedeemablePoints}" th:value="${selectedPoints}" required>
+                                       inputmode="numeric" min="0" step="100" th:max="${maxRedeemablePoints}"
+                                       th:value="${selectedPoints}" required>
                             </div>
                             <div class="col-auto">
                                 <button type="submit" class="btn btn-outline-primary" form="paymentForm"
@@ -137,6 +138,31 @@
 </th:block>
 <th:block layout:fragment="additional-scripts">
     <script>
+        const loyaltyPoints = document.getElementById('loyaltyPoints');
+        if (loyaltyPoints) {
+            const digitsOnly = /^[0-9]*$/;
+            let lastValidPoints = loyaltyPoints.value;
+
+            loyaltyPoints.addEventListener('beforeinput', event => {
+                if (event.data !== null && !digitsOnly.test(event.data)) {
+                    event.preventDefault();
+                }
+            });
+            loyaltyPoints.addEventListener('paste', event => {
+                if (!digitsOnly.test(event.clipboardData.getData('text'))) {
+                    event.preventDefault();
+                }
+            });
+            // Some keyboards and other input methods cannot cancel beforeinput.
+            loyaltyPoints.addEventListener('input', () => {
+                if (loyaltyPoints.validity.badInput || !digitsOnly.test(loyaltyPoints.value)) {
+                    loyaltyPoints.value = lastValidPoints;
+                    return;
+                }
+                lastValidPoints = loyaltyPoints.value;
+            });
+        }
+
         document.getElementById('cardholderName').addEventListener('input', function(e) {
             this.value = this.value.replace(/[^a-zA-Z\s]/g, ''); // Allow only letters and spaces
         });
