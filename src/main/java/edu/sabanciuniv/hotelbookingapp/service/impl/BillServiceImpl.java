@@ -28,13 +28,30 @@ public class BillServiceImpl implements BillService{
 
     @Override
     public BillDTO generateBill(Long bookingId, String userName, Boolean isManager) {
-        Booking booking = bookingRepository.findById(bookingId)
-                .orElseThrow(() -> new EntityNotFoundException("Booking not found with ID: " + bookingId));
+        Booking booking = findBooking(bookingId);
 
         if (!isAuthorized(booking, userName, isManager)) {
             throw new SecurityException("Access denied: Unauthorized User!");
         }
+        return createBill(booking);
+    }
 
+    @Override
+    public BillDTO generateBillForHotel(Long bookingId, Long hotelId) {
+        Booking booking = findBooking(bookingId);
+        if (!booking.getHotel().getId().equals(hotelId)) {
+            throw new EntityNotFoundException("Booking ID " + bookingId + " is not at hotel ID " + hotelId);
+        }
+        return createBill(booking);
+    }
+
+    private Booking findBooking(Long bookingId) {
+        return bookingRepository.findById(bookingId)
+                .orElseThrow(() -> new EntityNotFoundException("Booking not found with ID: " + bookingId));
+    }
+
+    private BillDTO createBill(Booking booking) {
+        Long bookingId = booking.getId();
         // E3.1. Before findBookingById, which needs the payment
         PaymentDTO paymentDTO = paymentService.findPaymentByBookingId(bookingId)
                 .orElseThrow(() -> new BillGenerationException(

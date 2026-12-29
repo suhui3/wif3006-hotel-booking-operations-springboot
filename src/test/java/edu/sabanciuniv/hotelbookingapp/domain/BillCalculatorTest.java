@@ -39,12 +39,24 @@ class BillCalculatorTest {
         assertTrue(bill.isCancelled());
     }
 
+    @Test
+    void withoutStoredNightPricesTheSubtotalIsThePriceBeforeTheDiscount() {
+        BillDTO bill = calculate(BookingStatus.CHECKED_OUT, "0.00", List.of());
+
+        assertEquals(new BigDecimal("300.00"), bill.getSubtotal());
+        assertEquals(new BigDecimal("290.00"), bill.getTotalPaid());
+    }
+
     private BillDTO calculate(BookingStatus status, String refund) {
+        return calculate(status, refund, List.of(night("120.00"), night("180.00")));
+    }
+
+    private BillDTO calculate(BookingStatus status, String refund, List<NightPriceDTO> nights) {
         return new BillCalculator().calculateBill(
                 BookingDTO.builder().checkinDate(CHECKIN).checkoutDate(CHECKIN.plusDays(2)).status(status).build(), null, null,
                 PaymentDTO.builder().totalPrice(new BigDecimal("290.00")).discountAmount(new BigDecimal("10.00"))
                         .refundAmount(new BigDecimal(refund)).build(),
-                List.of(night("120.00"), night("180.00")));
+                nights);
     }
 
     private NightPriceDTO night(String amount) {

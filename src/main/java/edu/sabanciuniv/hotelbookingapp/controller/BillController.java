@@ -29,7 +29,8 @@ public class BillController {
         try{
             BillDTO billDTO = billService.generateBill(bookingId, authentication.getName(), false);
             model.addAttribute("bill", billDTO);
-            return "customer/bill";
+            model.addAttribute("backUrl", "/customer/bookings");
+            return "bill";
         }catch(EntityNotFoundException | SecurityException error){
             log.warn("The bill of booking ID {} was not shown: {}", bookingId, error.getMessage());
             redirectAttributes.addFlashAttribute("errorMessage", error.getMessage());
@@ -49,7 +50,8 @@ public class BillController {
         try {
             BillDTO bill = billService.generateBill(bookingId, authentication.getName(), true);
             model.addAttribute("bill", bill);
-            return "hotelmanager/bill";
+            model.addAttribute("backUrl", "/manager/bookings");
+            return "bill";
         } catch (EntityNotFoundException | SecurityException e) {
             log.warn("The bill of booking ID {} was not shown: {}", bookingId, e.getMessage());
             redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());

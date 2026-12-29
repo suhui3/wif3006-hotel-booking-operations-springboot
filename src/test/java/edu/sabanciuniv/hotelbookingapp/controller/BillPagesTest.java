@@ -28,6 +28,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Locale;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
@@ -72,18 +73,22 @@ class BillPagesTest {
     @Test
     void theCustomerAndTheManagerSeeTheItemisedBill() throws Exception {
         Long id = book(40, true).getId();
-        String paid = quote.getTotal().subtract(DISCOUNT).toPlainString();
+        String paid = money(quote.getTotal().subtract(DISCOUNT));
 
         for (var request : List.of(get(customerUrl(id)).with(CUSTOMER), get(managerUrl(id)).with(MANAGER))) {
             var page = mockMvc.perform(request).andExpect(status().isOk())
-                    .andExpect(content().string(containsString(">" + quote.getTotal().toPlainString() + "</td>")))
-                    .andExpect(content().string(containsString("-<span>10.00</span>")))
+                    .andExpect(content().string(containsString(">" + money(quote.getTotal()) + "</td>")))
+                    .andExpect(content().string(containsString("- $ 10.00</td>")))
                     .andExpect(content().string(containsString(">" + paid + "</td>")))
                     .andExpect(content().string(containsString("Paid</span>")))
+                    .andExpect(content().string(containsString("1 x Single</td>")))
+                    .andExpect(content().string(containsString("1 x Suite</td>")))
+                    .andExpect(content().string(containsString("Prices include tax.")))
+                    .andExpect(content().string(containsString("<nav ")))
                     .andExpect(content().string(containsString("Print Bill")))
-                    .andExpect(content().string(not(containsString("Refund Amount"))));
+                    .andExpect(content().string(not(containsString("<th>Refund</th>"))));
             for (var night : quote.getLines()) {
-                page.andExpect(content().string(containsString(">" + night.getAmount().toPlainString() + "</td>")));
+                page.andExpect(content().string(containsString(">" + money(night.getAmount()) + "</td>")));
             }
         }
     }
@@ -95,8 +100,8 @@ class BillPagesTest {
 
         mockMvc.perform(get(customerUrl(booking.getId())).with(CUSTOMER))
                 .andExpect(content().string(containsString("Cancelled / Refunded</span>")))
-                .andExpect(content().string(containsString("-<span>" + quote.getTotal().subtract(DISCOUNT).toPlainString() + "</span>")))
-                .andExpect(content().string(containsString(">0.00</td>")));
+                .andExpect(content().string(containsString("- " + money(quote.getTotal().subtract(DISCOUNT)) + "</td>")))
+                .andExpect(content().string(containsString(">$ 0.00</td>")));
     }
 
     @Test
@@ -106,8 +111,8 @@ class BillPagesTest {
 
         mockMvc.perform(get(customerUrl(booking.getId())).with(CUSTOMER))
                 .andExpect(content().string(containsString("Cancelled, no refund</span>")))
-                .andExpect(content().string(not(containsString("Refund Amount"))))
-                .andExpect(content().string(not(containsString(">0.00</td>"))));
+                .andExpect(content().string(not(containsString("<th>Refund</th>"))))
+                .andExpect(content().string(not(containsString(">$ 0.00</td>"))));
     }
 
     @Test
@@ -136,6 +141,10 @@ class BillPagesTest {
                 .andExpect(content().string(containsString("href=\"/manager/bookings\"")));
         mockMvc.perform(get(customerUrl(id)).with(OTHER_CUSTOMER))
                 .andExpect(flash().attribute("errorMessage", containsString("Access denied")));
+    }
+
+    private String money(BigDecimal amount) {
+        return String.format(Locale.US, "$ %,.2f", amount);
     }
 
     private Booking book(int daysUntilCheckin, boolean paid) {

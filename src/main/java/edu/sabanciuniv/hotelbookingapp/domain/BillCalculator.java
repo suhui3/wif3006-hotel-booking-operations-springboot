@@ -29,13 +29,17 @@ public class BillCalculator {
             bookingDTO.getCheckoutDate()
         );
 
-        BigDecimal subtotal = calculateSubtotal(nightPricesDTO);
         BigDecimal discountAmount = paymentDTO.getDiscountAmount() != null
             ? paymentDTO.getDiscountAmount()
             : BigDecimal.ZERO;
         BigDecimal totalPaid = paymentDTO.getTotalPrice() != null
             ? paymentDTO.getTotalPrice()
             : BigDecimal.ZERO;
+
+        // A booking from before night prices were stored has none, so its price before the discount is used
+        BigDecimal subtotal = nightPricesDTO == null || nightPricesDTO.isEmpty()
+            ? totalPaid.add(discountAmount)
+            : calculateSubtotal(nightPricesDTO);
 
         BigDecimal refundAmount = paymentDTO.getRefundAmount() != null
             ? paymentDTO.getRefundAmount()

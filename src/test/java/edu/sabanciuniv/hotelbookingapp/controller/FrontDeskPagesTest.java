@@ -120,7 +120,10 @@ class FrontDeskPagesTest {
         String url = bookingUrl("Priya Nair");
         mockMvc.perform(get(url).with(STAFF))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("Amount paid")))
+                .andExpect(content().string(containsString("Nights stayed: <strong>2</strong>")))
+                .andExpect(content().string(containsString("Base price</th>")))
+                .andExpect(content().string(containsString("Total paid")))
+                .andExpect(content().string(containsString("Prices include tax.")))
                 .andExpect(content().string(not(containsString("This is an early check-out."))));
 
         mockMvc.perform(post(url + "/check-out").with(STAFF))
@@ -129,7 +132,7 @@ class FrontDeskPagesTest {
                         + " Loyalty points earned: 200."));
         mockMvc.perform(get(url).with(STAFF))
                 .andExpect(content().string(containsString("Final bill")))
-                .andExpect(content().string(containsString("Amount paid")))
+                .andExpect(content().string(containsString("Total paid")))
                 .andExpect(content().string(not(containsString("/check-out\""))));
         mockMvc.perform(get("/staff/rooms").param("status", "DIRTY").with(STAFF))
                 .andExpect(content().string(containsString("Dirty: 1")));

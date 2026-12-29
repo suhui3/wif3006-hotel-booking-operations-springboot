@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{/layout/layout-main}">
+<head>
+    <title>Booking Bill</title>
+    <style>
+        /* Print only the bill, without the site menu */
+        @media print {
+            nav, footer { display: none !important; }
+        }
+    </style>
+</head>
+<body>
+<th:block layout:fragment="content">
+    <div class="container" style="max-width: 800px;">
+        <div class="card shadow-sm">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h4 class="mb-0">Booking Bill #<span th:text="${bill.booking.id}">1</span></h4>
+                <span th:if="${bill.cancelled}" class="badge bg-danger"
+                      th:text="${bill.refundAmount.signum() > 0} ? 'Cancelled / Refunded' : 'Cancelled, no refund'">Cancelled / Refunded</span>
+                <span th:unless="${bill.cancelled}" class="badge bg-success">Paid</span>
+            </div>
+
+            <div class="card-body">
+                <div class="row mb-4">
+                    <div class="col-md-6">
+                        <h6 class="text-muted">Hotel</h6>
+                        <p class="mb-1 fw-bold" th:text="${bill.hotel.name}">Hotel Name</p>
+                        <p class="mb-0 text-muted small">
+                            <span th:text="${bill.hotel.addressDTO.addressLine}">Address Line</span>,
+                            <span th:text="${bill.hotel.addressDTO.city}">City</span>,
+                            <span th:text="${bill.hotel.addressDTO.country}">Country</span>
+                        </p>
+                    </div>
+                    <div class="col-md-6 text-md-end">
+                        <h6 class="text-muted">Customer</h6>
+                        <p class="mb-1 fw-bold" th:text="${bill.user.username}">username</p>
+                        <p class="mb-0 text-muted small">
+                            Generated: <span th:text="${#temporals.format(bill.generatedAt, 'yyyy-MM-dd HH:mm')}">2026-01-01</span>
+                        </p>
+                    </div>
+                </div>
+
+                <div class="row mb-4 bg-white border rounded p-3 mx-0">
+                    <div class="col-4">
+                        <small class="text-muted d-block">Check-in</small>
+                        <span th:text="${bill.booking.checkinDate}">2026-01-01</span>
+                    </div>
+                    <div class="col-4">
+                        <small class="text-muted d-block">Check-out</small>
+                        <span th:text="${bill.booking.checkoutDate}">2026-01-03</span>
+                    </div>
+                    <div class="col-4">
+                        <small class="text-muted d-block">Nights</small>
+                        <span th:text="${bill.nights}">2</span>
+                    </div>
+                </div>
+
+                <h6 class="mb-2">Nightly Breakdown</h6>
+                <div th:replace="~{fragment/bill :: lines(${bill})}"></div>
+            </div>
+
+            <div class="card-footer d-print-none d-flex justify-content-between">
+                <a th:href="@{${backUrl}}" class="btn btn-secondary btn-sm">Back to Bookings</a>
+                <button onclick="window.print()" class="btn btn-outline-primary btn-sm">Print Bill</button>
+            </div>
+        </div>
+    </div>
+</th:block>
+</body>
+</html>
