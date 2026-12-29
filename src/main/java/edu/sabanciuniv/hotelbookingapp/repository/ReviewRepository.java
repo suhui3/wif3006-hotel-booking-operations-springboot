@@ -1,0 +1,31 @@
+package edu.sabanciuniv.hotelbookingapp.repository;
+
+import edu.sabanciuniv.hotelbookingapp.model.Review;
+import edu.sabanciuniv.hotelbookingapp.model.dto.HotelReviewAggregateDTO;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.stereotype.Repository;
+
+import java.util.List;
+import java.util.Optional;
+
+@Repository
+public interface ReviewRepository extends JpaRepository<Review, Long> {
+
+    boolean existsByBookingId(Long bookingId);
+
+    Optional<Review> findByBookingId(Long bookingId);
+
+    List<Review> findByHotelIdOrderByCreatedAtDesc(Long hotelId);
+
+    @Query("""
+            SELECT new edu.sabanciuniv.hotelbookingapp.model.dto.HotelReviewAggregateDTO(
+                r.hotel.id, AVG(r.rating), COUNT(r))
+            FROM Review r
+            GROUP BY r.hotel.id
+            """)
+    List<HotelReviewAggregateDTO> findHotelReviewAggregates();
+
+    @Query("SELECT AVG(r.rating) FROM Review r")
+    Double findGlobalAverageRating();
+}

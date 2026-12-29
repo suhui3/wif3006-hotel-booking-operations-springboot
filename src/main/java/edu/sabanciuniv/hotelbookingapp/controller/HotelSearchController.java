@@ -48,7 +48,14 @@ public class HotelSearchController {
     }
 
     @GetMapping("/search-results")
-    public String showSearchResults(@RequestParam String city, @RequestParam String checkinDate, @RequestParam String checkoutDate, Model model, RedirectAttributes redirectAttributes) {
+    public String showSearchResults(
+            @RequestParam String city,
+            @RequestParam String checkinDate,
+            @RequestParam String checkoutDate,
+            @RequestParam(required = false) String sort,
+            @RequestParam(required = false, defaultValue = "false") boolean recommended,
+            Model model,
+            RedirectAttributes redirectAttributes) {
         try {
             LocalDate parsedCheckinDate = LocalDate.parse(checkinDate);
             LocalDate parsedCheckoutDate = LocalDate.parse(checkoutDate);
@@ -56,7 +63,10 @@ public class HotelSearchController {
             validateCheckinAndCheckoutDates(parsedCheckinDate, parsedCheckoutDate);
 
             log.info("Searching hotels for city {} between dates {} and {}", city, checkinDate, checkoutDate);
-            List<HotelAvailabilityDTO> hotels = hotelSearchService.findAvailableHotelsByCityAndDate(city, parsedCheckinDate, parsedCheckoutDate);
+            boolean useRecommendedRanking =
+                    recommended || "recommended".equalsIgnoreCase(sort);
+            List<HotelAvailabilityDTO> hotels = hotelSearchService.findAvailableHotelsByCityAndDate(
+                    city, parsedCheckinDate, parsedCheckoutDate, useRecommendedRanking);
 
             if (hotels.isEmpty()) {
                 model.addAttribute("noHotelsFound", true);

@@ -29,9 +29,16 @@ public class HotelSearchServiceImpl implements HotelSearchService {
     private final AddressService addressService;
     private final AvailabilityService availabilityService;
     private final PricingService pricingService;
+    private final HotelRankingService hotelRankingService;
 
     @Override
     public List<HotelAvailabilityDTO> findAvailableHotelsByCityAndDate(String city, LocalDate checkinDate, LocalDate checkoutDate) {
+        return findAvailableHotelsByCityAndDate(city, checkinDate, checkoutDate, false);
+    }
+
+    @Override
+    public List<HotelAvailabilityDTO> findAvailableHotelsByCityAndDate(
+            String city, LocalDate checkinDate, LocalDate checkoutDate, boolean recommended) {
         validateCheckinAndCheckoutDates(checkinDate, checkoutDate);
 
         log.info("Attempting to find hotels in {} with available rooms from {} to {}", city, checkinDate, checkoutDate);
@@ -40,6 +47,11 @@ public class HotelSearchServiceImpl implements HotelSearchService {
                 .map(hotel -> mapHotelToHotelAvailabilityDto(hotel, checkinDate, checkoutDate))
                 .filter(hotel -> hotel.getRoomTypes().stream().anyMatch(roomType -> roomType.getAvailableRooms() > 0))
                 .collect(Collectors.toList());
+
+        hotelRankingService.enrichWithReviewData(hotels);
+        if (recommended) {
+            hotelRankingService.rankRecommended(hotels);
+        }
 
         log.info("Successfully found {} hotels with available rooms", hotels.size());
         return hotels;
@@ -58,7 +70,10 @@ public class HotelSearchServiceImpl implements HotelSearchService {
         }
 
         Hotel hotel = hotelOptional.get();
-        return mapHotelToHotelAvailabilityDto(hotel, checkinDate, checkoutDate);
+        HotelAvailabilityDTO hotelAvailabilityDTO =
+                mapHotelToHotelAvailabilityDto(hotel, checkinDate, checkoutDate);
+        hotelRankingService.enrichWithReviewData(List.of(hotelAvailabilityDTO));
+        return hotelAvailabilityDTO;
     }
 
 
