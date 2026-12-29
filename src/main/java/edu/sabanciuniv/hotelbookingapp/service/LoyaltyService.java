@@ -20,5 +20,6 @@ public interface LoyaltyService {
     void returnPoints(Long bookingId);
 
     // Call after recording CHECKED_OUT. Pass actual nights, not reserved nights.
-    void awardForStay(Long customerId, Long bookingId, long nightsStayed);
+    // Returns the points of this stay. A second call adds nothing and returns the points of the first one.
+    long awardForStay(Long customerId, Long bookingId, long nightsStayed);
 }

@@ -22,9 +22,10 @@ public class NoShowJob {
     private final BookingRepository bookingRepository;
     private final BookingService bookingService;
 
-    // Every day at 01:00 in the time zone of the server, which LocalDate.now() uses too.
+    // Every day at 12:00 in the time zone of the server, which LocalDate.now() uses too. Not at night, so that
+    // guests who arrive after midnight can still check in (UC-17 A2.1).
     // Set booking.no-show.cron to run it at another time, for example in a demo.
-    @Scheduled(cron = "${booking.no-show.cron:0 0 1 * * ?}")
+    @Scheduled(cron = "${booking.no-show.cron:0 0 12 * * ?}")
     public void detectAndMarkNoShowBookings(){
         List<Booking> overdueBookings = bookingRepository.findByStatusAndCheckinDateBefore(BookingStatus.CONFIRMED, LocalDate.now());
         if(overdueBookings.isEmpty()){

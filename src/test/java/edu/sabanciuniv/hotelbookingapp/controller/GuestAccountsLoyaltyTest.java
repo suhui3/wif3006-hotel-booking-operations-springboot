@@ -184,7 +184,7 @@ class GuestAccountsLoyaltyTest {
         try {
             var award = (java.util.concurrent.Callable<Void>) () -> {
                 start.await();
-                loyalty.awardForStay(id, stay.getId(), 3);
+                assertEquals(300, loyalty.awardForStay(id, stay.getId(), 3));
                 return null;
             };
             var first = executor.submit(award);

@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{/layout/layout-main}">
+<head>
+    <title>Booking</title>
+</head>
+<body>
+<th:block layout:fragment="content">
+    <div class="container" th:with="booking=${details.booking}">
+        <h2 class="mb-3" th:text="'Booking ' + ${booking.confirmationNumber}">Booking abc</h2>
+        <div th:if="${message}" class="alert alert-success" th:text="${message}"></div>
+        <div th:if="${warningMessage}" class="alert alert-warning" th:text="${warningMessage}"></div>
+        <div th:if="${errorMessage}" class="alert alert-danger" th:text="${errorMessage}"></div>
+
+        <div class="row">
+            <!-- Booking details -->
+            <div class="col-md-6 mb-4">
+                <h4>Details</h4>
+                <table class="table" id="booking-details">
+                    <tbody>
+                    <tr>
+                        <th>Status</th>
+                        <td>
+                            <span th:text="${booking.status}">CONFIRMED</span>
+                            <span class="badge text-bg-danger" th:if="${details.overdue}">Overdue</span>
+                        </td>
+                    </tr>
+                    <tr>
+                        <th>Guest</th>
+                        <td th:text="${booking.customerName}">Guest</td>
+                    </tr>
+                    <tr>
+                        <th>Email</th>
+                        <td class="text-break" th:text="${booking.customerEmail}">guest@hotel.com</td>
+                    </tr>
+                    <tr>
+                        <th>Stay</th>
+                        <td><span th:text="${booking.checkinDate}">2027-01-01</span> to <span th:text="${booking.checkoutDate}">2027-01-02</span></td>
+                    </tr>
+                    <tr>
+                        <th>Rooms booked</th>
+                        <td><div th:each="room : ${booking.roomSelections}" th:text="${room.count + ' x ' + room.roomType.displayName}">1 x Single</div></td>
+                    </tr>
+                    <tr th:unless="${details.roomNumbers.isEmpty()}">
+                        <th>Room numbers</th>
+                        <td th:text="${#strings.listJoin(details.roomNumbers, ', ')}">101</td>
+                    </tr>
+                    <tr th:if="${booking.checkedInAt}">
+                        <th>Checked in at</th>
+                        <td th:text="${#temporals.format(booking.checkedInAt, 'yyyy-MM-dd HH:mm')}">2027-01-01 15:00</td>
+                    </tr>
+                    <tr th:if="${booking.checkedOutAt}">
+                        <th>Checked out at</th>
+                        <td th:text="${#temporals.format(booking.checkedOutAt, 'yyyy-MM-dd HH:mm')}">2027-01-02 11:00</td>
+                    </tr>
+                    </tbody>
+                </table>
+                <a class="btn btn-secondary" th:href="@{/staff/front-desk}">Back to front desk</a>
+            </div>
+
+            <!-- UC-17 Check in -->
+            <div class="col-md-6 mb-4" th:if="${details.checkInProblem}">
+                <h4>Check in</h4>
+                <div class="alert alert-info" th:text="${details.checkInProblem}"></div>
+            </div>
+            <div class="col-md-6 mb-4" th:if="${details.checkInAllowed}">
+                <h4>Check in</h4>
+                <div th:if="${details.roomShortage}" class="alert alert-warning">
+                    <span th:text="${details.roomShortage}"></span>.
+                    <a th:href="@{/staff/rooms(status='DIRTY')}">See the dirty rooms</a>
+                </div>
+                <form method="post" th:unless="${details.roomShortage}"
+                      th:action="@{/staff/front-desk/bookings/{id}/check-in(id=${booking.id})}">
+                    <div class="mb-3" th:each="slot, slotStat : ${details.roomSlots}">
+                        <label class="form-label" th:for="${'unit' + slotStat.index}" th:text="${slot.roomType.displayName + ' room'}">Single room</label>
+                        <select class="form-select" name="unitIds" th:id="${'unit' + slotStat.index}" required>
+                            <option value="">Choose a room number</option>
+                            <option th:each="room : ${slot.readyRooms}" th:value="${room.id}" th:text="${room.roomNumber}">101</option>
+                        </select>
+                    </div>
+                    <div class="form-check mb-3">
+                        <input class="form-check-input" id="identityChecked" name="identityChecked" type="checkbox" value="true" required>
+                        <label class="form-check-label" for="identityChecked">I checked the guest's identity against this booking</label>
+                    </div>
+                    <button class="btn btn-success" type="submit">Check in</button>
+                    <a class="btn btn-outline-secondary" th:href="@{/staff/front-desk}">Cancel</a>
+                </form>
+            </div>
+
+            <!-- UC-18 Check out -->
+            <div class="col-md-6 mb-4" th:if="${details.checkOutAllowed or booking.checkedOutAt != null}">
+                <h4 th:text="${booking.checkedOutAt != null ? 'Final bill' : 'Check out'}">Check out</h4>
+                <!-- The itemised bill of UC-14 (Module 3) goes here -->
+                <table class="table" id="bill">
+                    <tbody>
+                    <tr>
+                        <th>Nights stayed</th>
+                        <td th:text="${details.nightsStayed}">1</td>
+                    </tr>
+                    <tr th:if="${booking.discountAmount != null and booking.discountAmount.signum() > 0}">
+                        <th>Loyalty discount</th>
+                        <td th:text="'$ ' + ${#numbers.formatDecimal(booking.discountAmount, 1, 'COMMA', 2, 'POINT')}">$ 0.00</td>
+                    </tr>
+                    <tr>
+                        <th>Amount paid</th>
+                        <td th:text="'$ ' + ${#numbers.formatDecimal(booking.totalPrice, 1, 'COMMA', 2, 'POINT')}">$ 0.00</td>
+                    </tr>
+                    </tbody>
+                </table>
+                <div class="alert alert-warning" th:if="${details.earlyCheckOut}">
+                    This is an early check-out. The booking is until <span th:text="${booking.checkoutDate}">2027-01-02</span>.
+                    The remaining nights are not released for new bookings.
+                </div>
+                <form method="post" th:if="${details.checkOutAllowed}" th:action="@{/staff/front-desk/bookings/{id}/check-out(id=${booking.id})}"
+                      th:attr="data-question=${details.earlyCheckOut ? 'Check out this guest before the check-out date?' : 'Check out this guest?'}"
+                      onsubmit="return confirm(this.dataset.question);">
+                    <button class="btn btn-success" type="submit">Check out</button>
+                    <a class="btn btn-outline-secondary" th:href="@{/staff/front-desk}">Cancel</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</th:block>
+</body>
+</html>
