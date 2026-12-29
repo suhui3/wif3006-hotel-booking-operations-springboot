@@ -31,6 +31,6 @@ public class BillDTO {
     private BigDecimal netBalance;
 
     private LocalDateTime generatedAt;
-    private boolean cancelledOrRefunded;
+    private boolean cancelled;
 
 }

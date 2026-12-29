@@ -7,6 +7,8 @@
 <body>
 <th:block layout:fragment="content">
     <div class="container">
+        <div th:if="${successMessage}" class="alert alert-success" th:text="${successMessage}"></div>
+        <div th:if="${errorMessage}" class="alert alert-danger" th:text="${errorMessage}"></div>
         <div class="row">
             <div class="col-md-12">
                 <div class="card">
@@ -49,8 +51,11 @@
                         <p th:if="${bookingDTO.discountAmount != null and bookingDTO.discountAmount.signum() > 0}">
                             Loyalty discount <span th:text="'$ ' + ${#numbers.formatDecimal(bookingDTO.discountAmount, 1, 'COMMA', 2, 'POINT')}"></span>
                         </p>
+                        <p th:if="${bookingDTO.status.name() == 'CANCELLED'}">
+                            Refund <strong th:text="${bookingDTO.refundAmount.signum() > 0} ? '$ ' + ${#numbers.formatDecimal(bookingDTO.refundAmount, 1, 'COMMA', 2, 'POINT')} : 'None'">None</strong>
+                        </p>
                         <h5 class="small">Payment Method:</h5>
-                        <p class="small mb-3" th:text="${bookingDTO.paymentMethod}"></p>
+                        <p class="small mb-3" th:text="${bookingDTO.paymentMethod.displayName}"></p>
                         <hr>
                         <h5>Guest Details:</h5>
                         <p class="mb-2">Name: <span th:text="${bookingDTO.customerName}"></span></p>
@@ -64,6 +69,8 @@
                 </div>
                 <div class="mt-3">
                     <a href="/customer/bookings" class="btn btn-primary">Back to Bookings</a>
+                    <a th:if="${bookingDTO.status.name() == 'CONFIRMED'}" class="btn btn-outline-danger"
+                       th:href="@{/customer/bookings/{id}/cancel(id=${bookingDTO.id})}">Cancel booking</a>
                 </div>
             </div>
         </div>

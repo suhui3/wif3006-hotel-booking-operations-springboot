@@ -31,6 +31,7 @@ public class BookingDTO {
     private List<RoomSelectionDTO> roomSelections = new ArrayList<>();
     private BigDecimal totalPrice;
     private BigDecimal discountAmount;
+    private BigDecimal refundAmount;
     private String hotelName;
     private AddressDTO hotelAddress;
     private String customerName;

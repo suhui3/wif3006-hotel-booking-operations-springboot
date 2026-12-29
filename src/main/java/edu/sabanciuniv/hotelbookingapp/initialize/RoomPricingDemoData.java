@@ -14,6 +14,7 @@ import edu.sabanciuniv.hotelbookingapp.model.dto.RoomSelectionDTO;
 import edu.sabanciuniv.hotelbookingapp.model.dto.RoomUnitDTO;
 import edu.sabanciuniv.hotelbookingapp.model.dto.StayQuoteDTO;
 import edu.sabanciuniv.hotelbookingapp.model.enums.BookingStatus;
+import edu.sabanciuniv.hotelbookingapp.model.enums.BookingStatusTrigger;
 import edu.sabanciuniv.hotelbookingapp.model.enums.RoomType;
 import edu.sabanciuniv.hotelbookingapp.repository.AddressRepository;
 import edu.sabanciuniv.hotelbookingapp.repository.BookingRepository;
@@ -109,6 +110,12 @@ public class RoomPricingDemoData {
 
         Booking booking = Booking.builder().hotel(hotel).customer(customer)
                 .checkinDate(checkinDate).checkoutDate(checkoutDate).status(status).build();
+        if (status == BookingStatus.CHECKED_OUT) {
+            booking.setCheckedInAt(checkinDate.atTime(15, 0));
+            booking.setCheckedOutAt(checkoutDate.atTime(11, 0));
+            booking.setStatusChangedAt(booking.getCheckedOutAt());
+            booking.setLastStatusTrigger(BookingStatusTrigger.STAFF);
+        }
         booking.getBookedRooms().add(BookedRoom.builder().booking(booking).roomType(roomType).count(count).build());
         bookingRepository.save(booking);
         booking.setPayment(paymentService.savePayment(

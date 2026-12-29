@@ -19,7 +19,7 @@ public interface LoyaltyService {
     // Call in the cancellation transaction when the points should be restored.
     void returnPoints(Long bookingId);
 
-    // Call after recording CHECKED_OUT. Pass actual nights, not reserved nights.
-    // Returns the points of this stay. A second call adds nothing and returns the points of the first one.
+    // Call after the checkout transaction commits. Pass the nights actually stayed.
+    // Returns the points for the stay. A retry returns the same award without adding points.
     long awardForStay(Long customerId, Long bookingId, long nightsStayed);
 }

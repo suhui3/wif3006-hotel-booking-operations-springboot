@@ -46,7 +46,11 @@ public class BookingStatusDemoData {
     void create(Customer customer, Hotel hotel) {
         LocalDate today = LocalDate.now();
 
+        // Can be cancelled with a full refund for a few more days
         book(customer, hotel, today.plusDays(5), today.plusDays(7));
+
+        // Too late for a refund
+        book(customer, hotel, today.plusDays(1), today.plusDays(2));
 
         // Not checked in yesterday, so the no-show job changes this one
         book(customer, hotel, today.minusDays(1), today.plusDays(2));
@@ -64,6 +68,8 @@ public class BookingStatusDemoData {
         Booking cancelled = book(customer, hotel, today.plusDays(10), today.plusDays(12));
         cancelled.setCancelledAt(today.minusDays(1).atTime(10, 0));
         setStatus(cancelled, BookingStatus.CANCELLED, BookingStatusTrigger.CUSTOMER, cancelled.getCancelledAt());
+        paymentService.refund(cancelled.getPayment(), cancelled.getPayment().getTotalPrice());
+        cancelled.getPayment().setRefundedAt(cancelled.getCancelledAt());
 
         Booking noShow = book(customer, hotel, today.minusDays(3), today.minusDays(1));
         setStatus(noShow, BookingStatus.NO_SHOW, BookingStatusTrigger.SCHEDULER, today.minusDays(2).atTime(1, 0));

@@ -14,7 +14,6 @@ import edu.sabanciuniv.hotelbookingapp.model.dto.NightPriceDTO;
 import edu.sabanciuniv.hotelbookingapp.model.dto.PaymentDTO;
 import edu.sabanciuniv.hotelbookingapp.model.dto.UserDTO;
 import edu.sabanciuniv.hotelbookingapp.model.enums.BookingStatus;
-import edu.sabanciuniv.hotelbookingapp.model.enums.PaymentStatus;
 
 @Component
 public class BillCalculator {
@@ -38,12 +37,8 @@ public class BillCalculator {
             ? paymentDTO.getTotalPrice()
             : BigDecimal.ZERO;
 
-        boolean isCancelledOrRefunded =
-            bookingDTO.getStatus() == BookingStatus.CANCELLED
-            || paymentDTO.getPaymentStatus() == PaymentStatus.REFUNDED;
-
-        BigDecimal refundAmount = (paymentDTO.getPaymentStatus() == PaymentStatus.REFUNDED)
-            ? totalPaid
+        BigDecimal refundAmount = paymentDTO.getRefundAmount() != null
+            ? paymentDTO.getRefundAmount()
             : BigDecimal.ZERO;
 
         BigDecimal netBalance = totalPaid.subtract(refundAmount);
@@ -61,7 +56,7 @@ public class BillCalculator {
             .refundAmount(refundAmount)
             .netBalance(netBalance)
             .generatedAt(LocalDateTime.now())
-            .cancelledOrRefunded(isCancelledOrRefunded)
+            .cancelled(bookingDTO.getStatus() == BookingStatus.CANCELLED)
             .build();
     }
 

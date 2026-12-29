@@ -48,8 +48,11 @@
                         <hr>
                         <h3>Total Price:</h3>
                         <p class="mb-3" th:text="'$ ' + ${#numbers.formatDecimal(bookingDTO.totalPrice, 1, 'COMMA', 2, 'POINT')}"></p>
+                        <p th:if="${bookingDTO.status.name() == 'CANCELLED'}">
+                            Refund <strong th:text="${bookingDTO.refundAmount.signum() > 0} ? '$ ' + ${#numbers.formatDecimal(bookingDTO.refundAmount, 1, 'COMMA', 2, 'POINT')} : 'None'">None</strong>
+                        </p>
                         <h5 class="small">Payment Method:</h5>
-                        <p class="small mb-3" th:text="${bookingDTO.paymentMethod}"></p>
+                        <p class="small mb-3" th:text="${bookingDTO.paymentMethod.displayName}"></p>
                         <hr>
                         <h5>Guest Details:</h5>
                         <p class="mb-2">Name: <span th:text="${bookingDTO.customerName}"></span></p>
@@ -61,7 +64,9 @@
                         <div class="d-flex gap-2 flex-wrap">
                             <form th:each="nextStatus : ${allowedNextStatuses}"
                                 th:action="@{/manager/bookings/{id}/status(id=${bookingDTO.id})}"
-                                method="post" class="d-inline">
+                                method="post" class="d-inline"
+                                th:attr="data-question=${nextStatus.name() == 'CANCELLED' ? 'Cancel this booking? The guest gets a full refund of $ ' + #numbers.formatDecimal(bookingDTO.totalPrice, 1, 'COMMA', 2, 'POINT') + '.' : null}"
+                                onsubmit="return !this.dataset.question || confirm(this.dataset.question);">
                                 <input type="hidden" name="newStatus" th:value="${nextStatus}"/>
                                 <button type="submit" class="btn btn-outline-primary"
                                         th:text="${nextStatus}">

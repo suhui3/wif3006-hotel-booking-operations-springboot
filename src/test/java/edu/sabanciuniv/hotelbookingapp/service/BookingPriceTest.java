@@ -1,5 +1,6 @@
 package edu.sabanciuniv.hotelbookingapp.service;
 
+import edu.sabanciuniv.hotelbookingapp.TestPayments;
 import edu.sabanciuniv.hotelbookingapp.exception.PriceChangedException;
 import edu.sabanciuniv.hotelbookingapp.model.Hotel;
 import edu.sabanciuniv.hotelbookingapp.model.dto.BookingDTO;
@@ -124,7 +125,7 @@ class BookingPriceTest {
         assertThrows(PriceChangedException.class, () -> confirm(null));
         assertThrows(IllegalArgumentException.class, () -> bookingService.confirmBooking(BookingInitiationDTO.builder()
                 .hotelId(hotel.getId()).checkinDate(checkin).checkoutDate(checkout)
-                .roomSelections(List.of(new RoomSelectionDTO(RoomType.SINGLE, 0))).totalPrice(BigDecimal.ZERO).build(), userId));
+                .roomSelections(List.of(new RoomSelectionDTO(RoomType.SINGLE, 0))).totalPrice(BigDecimal.ZERO).build(), userId, 0, TestPayments.card()));
     }
 
     @Test
@@ -152,7 +153,7 @@ class BookingPriceTest {
     private BookingDTO confirm(BigDecimal totalSeenByCustomer) {
         return bookingService.confirmBooking(BookingInitiationDTO.builder()
                 .hotelId(hotel.getId()).checkinDate(checkin).checkoutDate(checkout)
-                .roomSelections(selections).totalPrice(totalSeenByCustomer).build(), userId);
+                .roomSelections(selections).totalPrice(totalSeenByCustomer).build(), userId, 0, TestPayments.card());
     }
 
     private void setWeekendSurcharge(String percent) {

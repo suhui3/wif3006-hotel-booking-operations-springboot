@@ -18,7 +18,8 @@ public class CheckOutResultDTO {
 
     private List<String> roomNumbers;
 
-    private long nightsStayed;
+    // Null if the check-in time is unknown
+    private Long nightsStayed;
 
     // Null if the points could not be awarded
     private Long pointsEarned;

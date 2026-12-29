@@ -47,9 +47,11 @@ class BookingStatusRulesTest {
     }
 
     @Test
-    void customerCancelsOnlyBeforeTheCheckinDate() {
-        assertAllowed(CONFIRMED, CANCELLED, CUSTOMER, -1);
-        assertEquals("A booking can be cancelled only before its check-in date", error(CONFIRMED, CANCELLED, CUSTOMER, 0));
+    void customerAndManagerCancelOnlyBeforeTheCheckinDate() {
+        for (BookingStatusTrigger trigger : List.of(CUSTOMER, MANAGER)) {
+            assertAllowed(CONFIRMED, CANCELLED, trigger, -1);
+            assertEquals("A booking can be cancelled only before its check-in date", error(CONFIRMED, CANCELLED, trigger, 0));
+        }
     }
 
     @Test
@@ -68,13 +70,12 @@ class BookingStatusRulesTest {
         assertEquals("You are not allowed to change a booking to checked-in", error(CONFIRMED, CHECKED_IN, CUSTOMER, 0));
         assertEquals("You are not allowed to change a booking to no-show", error(CONFIRMED, NO_SHOW, CUSTOMER, 0));
         assertEquals("You are not allowed to change a booking to cancelled", error(CONFIRMED, CANCELLED, STAFF, -1));
-        assertEquals("You are not allowed to change a booking to cancelled", error(CONFIRMED, CANCELLED, MANAGER, -1));
         assertEquals("You are not allowed to change a booking to cancelled", error(CONFIRMED, CANCELLED, SCHEDULER, -1));
     }
 
     @Test
     void managerSeesOnlyTheStatusesAllowedToday() {
-        assertEquals(List.of(), allowedForManager(CONFIRMED, -1));
+        assertEquals(List.of(CANCELLED), allowedForManager(CONFIRMED, -1));
         assertEquals(List.of(NO_SHOW), allowedForManager(CONFIRMED, 0));
         for (BookingStatus status : List.of(CHECKED_IN, CHECKED_OUT, CANCELLED, NO_SHOW)) {
             assertEquals(List.of(), allowedForManager(status, 0));

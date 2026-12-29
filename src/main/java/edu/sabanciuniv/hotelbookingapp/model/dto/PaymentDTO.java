@@ -21,6 +21,7 @@ public class PaymentDTO {
     private PaymentStatus paymentStatus;
     private Currency currency;
     private BigDecimal discountAmount;
+    private BigDecimal refundAmount;
     private BigDecimal totalPrice;
     private LocalDateTime paymentDate;
 }

@@ -11,8 +11,9 @@
     <div class="card shadow-sm">
         <div class="card-header d-flex justify-content-between align-items-center">
             <h4 class="mb-0">Booking Bill #<span th:text="${bill.booking.id}">1</span></h4>
-            <span th:if="${bill.cancelledOrRefunded}" class="badge bg-danger">Cancelled / Refunded</span>
-            <span th:unless="${bill.cancelledOrRefunded}" class="badge bg-success">Paid</span>
+            <span th:if="${bill.cancelled}" class="badge bg-danger"
+                  th:text="${bill.refundAmount.signum() > 0} ? 'Cancelled / Refunded' : 'Cancelled, no refund'">Cancelled / Refunded</span>
+            <span th:unless="${bill.cancelled}" class="badge bg-success">Paid</span>
         </div>
 
         <div class="card-body">
@@ -84,7 +85,7 @@
                             <th>Total Paid</th>
                             <td class="text-end" th:text="${#numbers.formatDecimal(bill.totalPaid, 1, 2)}">0.00</td>
                         </tr>
-                        <tr th:if="${bill.cancelledOrRefunded}">
+                        <tr th:if="${bill.refundAmount.signum() > 0}">
                             <th>Refund Amount</th>
                             <td class="text-end text-danger">-<span th:text="${#numbers.formatDecimal(bill.refundAmount, 1, 2)}">0.00</span></td>
                         </tr>

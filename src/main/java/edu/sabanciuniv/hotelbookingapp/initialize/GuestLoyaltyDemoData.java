@@ -9,6 +9,7 @@ import edu.sabanciuniv.hotelbookingapp.model.User;
 import edu.sabanciuniv.hotelbookingapp.model.dto.BookingInitiationDTO;
 import edu.sabanciuniv.hotelbookingapp.model.dto.RoomSelectionDTO;
 import edu.sabanciuniv.hotelbookingapp.model.enums.BookingStatus;
+import edu.sabanciuniv.hotelbookingapp.model.enums.BookingStatusTrigger;
 import edu.sabanciuniv.hotelbookingapp.model.enums.RoomType;
 import edu.sabanciuniv.hotelbookingapp.repository.BookingRepository;
 import edu.sabanciuniv.hotelbookingapp.repository.CustomerRepository;
@@ -39,7 +40,10 @@ class GuestLoyaltyDemoData {
         LocalDate checkin = checkout.minusDays(5);
         var quote = pricing.quote(hotel.getId(), checkin, checkout, List.of(new RoomSelectionDTO(RoomType.SINGLE, 1)));
         Booking booking = Booking.builder().customer(customer).hotel(hotel)
-                .checkinDate(checkin).checkoutDate(checkout).status(BookingStatus.CHECKED_OUT).build();
+                .checkinDate(checkin).checkoutDate(checkout).status(BookingStatus.CHECKED_OUT)
+                .checkedInAt(checkin.atTime(15, 0)).checkedOutAt(checkout.atTime(11, 0))
+                .statusChangedAt(checkout.atTime(11, 0)).lastStatusTrigger(BookingStatusTrigger.STAFF)
+                .build();
         booking.getBookedRooms().add(BookedRoom.builder().booking(booking).roomType(RoomType.SINGLE).count(1).build());
         bookings.save(booking);
         booking.setPayment(payments.savePayment(BookingInitiationDTO.builder().totalPrice(quote.getTotal()).build(), booking));

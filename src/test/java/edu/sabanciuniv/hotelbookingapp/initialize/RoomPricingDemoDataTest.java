@@ -110,6 +110,8 @@ class RoomPricingDemoDataTest {
                     .stream().map(NightPriceDTO::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add)));
             assertEquals(booking.getCheckoutDate().isAfter(LocalDate.now()) ? BookingStatus.CONFIRMED : BookingStatus.CHECKED_OUT,
                     booking.getStatus());
+            assertEquals(booking.getStatus() == BookingStatus.CHECKED_OUT, booking.getCheckedInAt() != null);
+            assertEquals(booking.getStatus() == BookingStatus.CHECKED_OUT, booking.getCheckedOutAt() != null);
         }
     }
 

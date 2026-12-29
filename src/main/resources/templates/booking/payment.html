@@ -77,12 +77,16 @@
                             <label for="loyaltyPoints" class="col-auto col-form-label">Points to redeem</label>
                             <div class="col-auto">
                                 <input id="loyaltyPoints" class="form-control" type="number" name="points" form="paymentForm"
-                                       min="0" step="100" th:max="${maxRedeemablePoints}" th:value="${selectedPoints}" required>
+                                       inputmode="numeric" min="0" step="100" th:max="${maxRedeemablePoints}"
+                                       th:value="${selectedPoints}" required>
                             </div>
                             <div class="col-auto">
                                 <button type="submit" class="btn btn-outline-primary" form="paymentForm"
                                         name="preview" value="true" formnovalidate>Preview discount</button>
                                 <a th:if="${selectedPoints > 0}" class="btn btn-link" th:href="@{/booking/payment}">Remove discount</a>
+                            </div>
+                            <div id="pointsHint" class="col-12 form-text text-danger d-none" role="alert">
+                                Enter digits only, for example 1000.
                             </div>
                         </div>
                         <p th:if="${selectedPoints > 0}">
@@ -96,35 +100,85 @@
                 <!-- Payment Form -->
                 <div class="card mb-2">
                     <div class="card-body">
-                        <form id="paymentForm" th:action="@{/booking/payment}" method="post" th:object="${paymentCardDTO}">
+                        <form id="paymentForm" th:action="@{/booking/payment}" method="post" th:object="${paymentDetails}">
                             <input type="hidden" name="previewedPoints" th:value="${selectedPoints}">
-                            <div class="form-group mb-3">
-                                <label class="form-label" for="cardholderName">Cardholder Name</label>
-                                <input class="form-control" id="cardholderName" type="text" th:field="*{cardholderName}"
-                                       required>
-                                <p class="text-danger" th:if="${#fields.hasErrors('cardholderName')}"
-                                   th:errors="*{cardholderName}"></p>
-                            </div>
-                            <div class="form-group mb-3">
-                                <label class="form-label" for="cardNumber">Card Number</label>
-                                <input class="form-control" id="cardNumber" type="text" th:field="*{cardNumber}" required>
-                                <p class="text-danger" th:if="${#fields.hasErrors('cardNumber')}" th:errors="*{cardNumber}"></p>
-                            </div>
-                            <div class="form-group row mb-3">
-                                <div class="col-6">
-                                    <label class="form-label" for="expirationDate">Expiration Date</label>
-                                    <input class="form-control" id="expirationDate" type="text" th:field="*{expirationDate}"
-                                           placeholder="MM/YY" required>
-                                    <p class="text-danger" th:if="${#fields.hasErrors('expirationDate')}"
-                                       th:errors="*{expirationDate}"></p>
+                            <div class="mb-3">
+                                <h5>Payment method</h5>
+                                <div class="form-check form-check-inline" th:each="method : ${paymentMethods}">
+                                    <input class="form-check-input" type="radio" name="paymentMethod" required
+                                           th:id="${'method-' + method}" th:value="${method}" th:checked="${paymentDetails.paymentMethod == method}">
+                                    <label class="form-check-label" th:for="${'method-' + method}" th:text="${method.displayName}">Card</label>
                                 </div>
-                                <div class="col-6">
-                                    <label class="form-label" for="cvc">CVC</label>
-                                    <input class="form-control" id="cvc" type="text" th:field="*{cvc}" required>
-                                    <p class="text-danger" th:if="${#fields.hasErrors('cvc')}" th:errors="*{cvc}"></p>
-                                </div>
+                                <p class="text-danger" th:if="${#fields.hasErrors('paymentMethod')}">Choose a payment method</p>
+                                <p class="form-text mb-0">This is a simulation. Do not enter real payment details.</p>
                             </div>
+                            <fieldset data-method="CREDIT_CARD" th:disabled="*{paymentMethod?.name() != 'CREDIT_CARD'}"
+                                      th:classappend="*{paymentMethod?.name() != 'CREDIT_CARD'} ? 'd-none'">
+                                <div class="form-group mb-3">
+                                    <label class="form-label" for="cardholderName">Cardholder Name</label>
+                                    <input class="form-control" id="cardholderName" type="text" th:field="*{cardholderName}"
+                                           required>
+                                    <p class="text-danger" th:if="${#fields.hasErrors('cardholderName')}"
+                                       th:errors="*{cardholderName}"></p>
+                                </div>
+                                <div class="form-group mb-3">
+                                    <label class="form-label" for="cardNumber">Card Number</label>
+                                    <input class="form-control" id="cardNumber" type="text" th:field="*{cardNumber}" required>
+                                    <p class="text-danger" th:if="${#fields.hasErrors('cardNumber')}" th:errors="*{cardNumber}"></p>
+                                </div>
+                                <div class="form-group row mb-3">
+                                    <div class="col-6">
+                                        <label class="form-label" for="expirationDate">Expiration Date</label>
+                                        <input class="form-control" id="expirationDate" type="text" th:field="*{expirationDate}"
+                                               placeholder="MM/YY" required>
+                                        <p class="text-danger" th:if="${#fields.hasErrors('expirationDate')}"
+                                           th:errors="*{expirationDate}"></p>
+                                    </div>
+                                    <div class="col-6">
+                                        <label class="form-label" for="cvc">CVC</label>
+                                        <input class="form-control" id="cvc" type="text" th:field="*{cvc}" required>
+                                        <p class="text-danger" th:if="${#fields.hasErrors('cvc')}" th:errors="*{cvc}"></p>
+                                    </div>
+                                </div>
+                                <p class="form-text">Test cards: 4111 1111 1111 1111 is accepted, 4000 0000 0000 0002 is declined.</p>
+                            </fieldset>
+                            <fieldset data-method="FPX" th:disabled="*{paymentMethod?.name() != 'FPX'}"
+                                      th:classappend="*{paymentMethod?.name() != 'FPX'} ? 'd-none'">
+                                <div class="form-group mb-3">
+                                    <label class="form-label" for="fpxBank">Bank</label>
+                                    <select class="form-select" id="fpxBank" th:field="*{fpxBank}" required>
+                                        <option value="">Choose your bank</option>
+                                        <option th:each="bank : ${fpxBanks}" th:value="${bank}" th:text="${bank.displayName}">Maybank</option>
+                                    </select>
+                                    <p class="text-danger" th:if="${#fields.hasErrors('fpxBank')}" th:errors="*{fpxBank}"></p>
+                                </div>
+                            </fieldset>
+                            <fieldset data-method="E_WALLET" th:disabled="*{paymentMethod?.name() != 'E_WALLET'}"
+                                      th:classappend="*{paymentMethod?.name() != 'E_WALLET'} ? 'd-none'">
+                                <div class="form-group mb-3">
+                                    <label class="form-label" for="walletProvider">E-wallet</label>
+                                    <select class="form-select" id="walletProvider" th:field="*{walletProvider}" required>
+                                        <option value="">Choose your e-wallet</option>
+                                        <option th:each="wallet : ${walletProviders}" th:value="${wallet}" th:text="${wallet.displayName}">GrabPay</option>
+                                    </select>
+                                    <p class="text-danger" th:if="${#fields.hasErrors('walletProvider')}" th:errors="*{walletProvider}"></p>
+                                </div>
+                                <div class="form-group mb-3">
+                                    <label class="form-label" for="walletPhone">Phone number</label>
+                                    <input class="form-control" id="walletPhone" type="tel" th:field="*{walletPhone}" placeholder="0123456789" required>
+                                    <p class="text-danger" th:if="${#fields.hasErrors('walletPhone')}" th:errors="*{walletPhone}"></p>
+                                    <p class="form-text">Test number: 0100000000 is declined.</p>
+                                </div>
+                            </fieldset>
 
+                            <p class="alert alert-info" th:if="${freeCancellation}">
+                                Free cancellation until <span th:text="${lastFreeDay}">2026-12-30</span>.
+                                After that, a cancellation gives no refund and no loyalty points back.
+                            </p>
+                            <p class="alert alert-warning" th:unless="${freeCancellation}">
+                                Free cancellation has already ended for these dates.
+                                If you cancel this booking, you get no refund and no loyalty points back.
+                            </p>
                             <div class="form-group text-end">
                                 <button type="submit" class="btn btn-primary">Complete Booking</button>
                             </div>
@@ -137,6 +191,57 @@
 </th:block>
 <th:block layout:fragment="additional-scripts">
     <script>
+        const loyaltyPoints = document.getElementById('loyaltyPoints');
+        if (loyaltyPoints) {
+            const digitsOnly = /^[0-9]*$/;
+            const pointsHint = document.getElementById('pointsHint');
+            let lastValidPoints = loyaltyPoints.value;
+
+            loyaltyPoints.addEventListener('beforeinput', event => {
+                if (event.data !== null && !digitsOnly.test(event.data)) {
+                    event.preventDefault();
+                    pointsHint.classList.remove('d-none');
+                }
+            });
+            loyaltyPoints.addEventListener('paste', event => {
+                // Copied numbers often have spaces around them
+                event.preventDefault();
+                const pasted = event.clipboardData.getData('text').trim();
+                const valid = pasted !== '' && digitsOnly.test(pasted);
+                pointsHint.classList.toggle('d-none', valid);
+                if (valid) {
+                    document.execCommand('insertText', false, pasted);
+                }
+            });
+            // Some keyboards and other input methods cannot cancel beforeinput.
+            loyaltyPoints.addEventListener('input', event => {
+                if (loyaltyPoints.validity.badInput || !digitsOnly.test(loyaltyPoints.value)) {
+                    loyaltyPoints.value = lastValidPoints;
+                    pointsHint.classList.remove('d-none');
+                    return;
+                }
+                lastValidPoints = loyaltyPoints.value;
+                // Typing 100.5 leaves 1005, so more digits do not hide the hint. Correcting the amount does.
+                if (event.inputType !== 'insertText') {
+                    pointsHint.classList.add('d-none');
+                }
+            });
+        }
+
+        // Show the fields of the chosen payment method. Disabled fields are not required and not sent.
+        function showPaymentFields() {
+            const chosen = document.querySelector('input[name="paymentMethod"]:checked');
+            document.querySelectorAll('fieldset[data-method]').forEach(fields => {
+                fields.disabled = fields.dataset.method !== chosen?.value;
+                fields.classList.toggle('d-none', fields.disabled);
+            });
+        }
+        document.querySelectorAll('input[name="paymentMethod"]').forEach(radio => {
+            radio.addEventListener('change', showPaymentFields);
+        });
+        // The Back button restores the chosen method without a change event
+        window.addEventListener('pageshow', showPaymentFields);
+
         document.getElementById('cardholderName').addEventListener('input', function(e) {
             this.value = this.value.replace(/[^a-zA-Z\s]/g, ''); // Allow only letters and spaces
         });
