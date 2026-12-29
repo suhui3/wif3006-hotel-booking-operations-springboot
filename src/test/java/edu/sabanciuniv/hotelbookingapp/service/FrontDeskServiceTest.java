@@ -70,6 +70,8 @@ class FrontDeskServiceTest {
     @Autowired
     private LoyaltyService loyaltyService;
     @Autowired
+    private BillService billService;
+    @Autowired
     private HotelRepository hotelRepository;
     @Autowired
     private RoomUnitRepository roomUnitRepository;
@@ -222,7 +224,7 @@ class FrontDeskServiceTest {
         LoyaltyService brokenLoyaltyService = mock(LoyaltyService.class);
         doThrow(new RuntimeException("Database error")).when(brokenLoyaltyService).awardForStay(anyLong(), anyLong(), anyLong());
         FrontDeskService service = new FrontDeskServiceImpl(bookingService, roomUnitService, outOfOrderService,
-                brokenLoyaltyService, roomAssignmentRepository, entityManager, transactionTemplate);
+                brokenLoyaltyService, billService, roomAssignmentRepository, entityManager, transactionTemplate);
         Booking booking = stay(today.minusDays(1), today, "103");
 
         CheckOutResultDTO result = service.checkOut(hotel.getId(), booking.getId(), staffUserId);

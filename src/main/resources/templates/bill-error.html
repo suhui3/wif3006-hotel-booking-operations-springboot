@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{/layout/layout-main}">
+<head>
+    <title>Booking Bill</title>
+</head>
+<body>
+<th:block layout:fragment="content">
+    <div class="container">
+        <h2 class="mb-3">Booking bill</h2>
+        <div class="alert alert-danger" th:text="${errorMessage}"></div>
+        <a class="btn btn-secondary" th:href="@{${backUrl}}">Back to Bookings</a>
+    </div>
+</th:block>
+</body>
+</html>

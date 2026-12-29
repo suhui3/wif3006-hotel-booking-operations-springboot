@@ -20,6 +20,7 @@ import edu.sabanciuniv.hotelbookingapp.model.enums.HousekeepingStatus;
 import edu.sabanciuniv.hotelbookingapp.model.enums.RoomStatus;
 import edu.sabanciuniv.hotelbookingapp.model.enums.RoomType;
 import edu.sabanciuniv.hotelbookingapp.repository.RoomAssignmentRepository;
+import edu.sabanciuniv.hotelbookingapp.service.BillService;
 import edu.sabanciuniv.hotelbookingapp.service.BookingService;
 import edu.sabanciuniv.hotelbookingapp.service.FrontDeskService;
 import edu.sabanciuniv.hotelbookingapp.service.LoyaltyService;
@@ -50,6 +51,7 @@ public class FrontDeskServiceImpl implements FrontDeskService {
     private final RoomUnitService roomUnitService;
     private final OutOfOrderService outOfOrderService;
     private final LoyaltyService loyaltyService;
+    private final BillService billService;
     private final RoomAssignmentRepository roomAssignmentRepository;
     private final EntityManager entityManager;
     private final TransactionTemplate transactionTemplate;
@@ -112,6 +114,9 @@ public class FrontDeskServiceImpl implements FrontDeskService {
             result.setNightsStayed(nightsStayed(booking, today));
         } else if (booking.getStatus() == BookingStatus.CHECKED_OUT && booking.getCheckedOutAt() != null) {
             result.setNightsStayed(nightsStayed(booking, booking.getCheckedOutAt().toLocalDate()));
+        }
+        if (booking.getStatus() == BookingStatus.CHECKED_IN || booking.getStatus() == BookingStatus.CHECKED_OUT) {
+            result.setBill(billService.generateBillForHotel(bookingId, hotelId));
         }
         return result;
     }

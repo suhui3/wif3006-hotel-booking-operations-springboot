@@ -6,6 +6,7 @@ import edu.sabanciuniv.hotelbookingapp.model.Payment;
 import edu.sabanciuniv.hotelbookingapp.model.dto.BookingInitiationDTO;
 import edu.sabanciuniv.hotelbookingapp.model.dto.PaymentDetailsDTO;
 import edu.sabanciuniv.hotelbookingapp.model.dto.PaymentResult;
+import edu.sabanciuniv.hotelbookingapp.model.dto.PaymentDTO;
 import edu.sabanciuniv.hotelbookingapp.model.enums.Currency;
 import edu.sabanciuniv.hotelbookingapp.model.enums.PaymentMethod;
 import edu.sabanciuniv.hotelbookingapp.model.enums.PaymentStatus;
@@ -22,6 +23,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
@@ -89,4 +91,22 @@ public class PaymentServiceImpl implements PaymentService {
         return payment;
     }
 
+    @Override
+    public Optional<PaymentDTO> findPaymentByBookingId(Long bookingId) {
+        return paymentRepository.findByBookingId(bookingId)
+                .map(this::mapToPaymentDTO);
+
+    }
+    private PaymentDTO mapToPaymentDTO(Payment payment) {
+        return PaymentDTO.builder()
+                .transactionId(payment.getTransactionId())
+                .paymentMethod(payment.getPaymentMethod())
+                .paymentStatus(payment.getPaymentStatus())
+                .totalPrice(payment.getTotalPrice())
+                .discountAmount(payment.getDiscountAmount())
+                .refundAmount(payment.getRefundAmount())
+                .currency(payment.getCurrency())
+                .paymentDate(payment.getPaymentDate())
+                .build();
+    }
 }

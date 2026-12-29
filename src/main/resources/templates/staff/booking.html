@@ -90,23 +90,8 @@
             <!-- UC-18 Check out -->
             <div class="col-md-6 mb-4" th:if="${details.checkOutAllowed or booking.status.name() == 'CHECKED_OUT'}">
                 <h4 th:text="${details.checkOutAllowed ? 'Check out' : 'Final bill'}">Check out</h4>
-                <!-- The itemised bill of UC-14 (Module 3) goes here -->
-                <table class="table" id="bill">
-                    <tbody>
-                    <tr th:if="${details.nightsStayed != null}">
-                        <th>Nights stayed</th>
-                        <td th:text="${details.nightsStayed}">1</td>
-                    </tr>
-                    <tr th:if="${booking.discountAmount != null and booking.discountAmount.signum() > 0}">
-                        <th>Loyalty discount</th>
-                        <td th:text="'$ ' + ${#numbers.formatDecimal(booking.discountAmount, 1, 'COMMA', 2, 'POINT')}">$ 0.00</td>
-                    </tr>
-                    <tr>
-                        <th>Amount paid</th>
-                        <td th:text="'$ ' + ${#numbers.formatDecimal(booking.totalPrice, 1, 'COMMA', 2, 'POINT')}">$ 0.00</td>
-                    </tr>
-                    </tbody>
-                </table>
+                <p th:if="${details.nightsStayed != null}">Nights stayed: <strong th:text="${details.nightsStayed}">1</strong></p>
+                <div th:replace="~{fragment/bill :: lines(${details.bill})}"></div>
                 <div class="alert alert-warning" th:if="${details.earlyCheckOut}">
                     This is an early check-out. The booking is until <span th:text="${booking.checkoutDate}">2027-01-02</span>.
                     The remaining nights are not released for new bookings.

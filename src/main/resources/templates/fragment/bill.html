@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- The lines and totals of a bill (UC-14). bill: a BillDTO. Also used at check-out (UC-18). -->
+<div th:fragment="lines(bill)" id="bill">
+    <div class="table-responsive mb-3">
+        <th:block th:unless="${#lists.isEmpty(bill.nightPrices)}">
+            <table th:replace="~{fragment/night-prices :: table(${bill.nightPrices}, true)}"></table>
+        </th:block>
+        <p class="text-muted mb-0" th:if="${#lists.isEmpty(bill.nightPrices)}">No nightly breakdown available</p>
+    </div>
+    <table class="table table-sm mb-2">
+        <tbody>
+        <tr>
+            <th>Subtotal</th>
+            <td class="text-end" th:text="'$ ' + ${#numbers.formatDecimal(bill.subtotal, 1, 'COMMA', 2, 'POINT')}">$ 0.00</td>
+        </tr>
+        <tr th:if="${bill.discountAmount.signum() > 0}">
+            <th>Loyalty discount</th>
+            <td class="text-end text-success" th:text="'- $ ' + ${#numbers.formatDecimal(bill.discountAmount, 1, 'COMMA', 2, 'POINT')}">- $ 0.00</td>
+        </tr>
+        <tr>
+            <th>Total paid</th>
+            <td class="text-end" th:text="'$ ' + ${#numbers.formatDecimal(bill.totalPaid, 1, 'COMMA', 2, 'POINT')}">$ 0.00</td>
+        </tr>
+        <tr th:if="${bill.refundAmount.signum() > 0}">
+            <th>Refund</th>
+            <td class="text-end text-danger" th:text="'- $ ' + ${#numbers.formatDecimal(bill.refundAmount, 1, 'COMMA', 2, 'POINT')}">- $ 0.00</td>
+        </tr>
+        <tr class="table-light fw-bold">
+            <th>Net balance</th>
+            <td class="text-end" th:text="'$ ' + ${#numbers.formatDecimal(bill.netBalance, 1, 'COMMA', 2, 'POINT')}">$ 0.00</td>
+        </tr>
+        </tbody>
+    </table>
+    <p class="form-text">Prices include tax.</p>
+</div>
+</body>
+</html>

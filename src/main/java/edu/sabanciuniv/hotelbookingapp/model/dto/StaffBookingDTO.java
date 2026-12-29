@@ -41,4 +41,7 @@ public class StaffBookingDTO {
     // Nights since the actual check-in, until the check-out or today. Null if a time is unknown.
     private Long nightsStayed;
 
+    // Null before check-in, and for a booking that was cancelled or not used
+    private BillDTO bill;
+
 }

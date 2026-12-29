@@ -194,5 +194,4 @@ public class HotelManagerController {
         }
         return "redirect:/manager/bookings/"+id;
     }
-
 }
