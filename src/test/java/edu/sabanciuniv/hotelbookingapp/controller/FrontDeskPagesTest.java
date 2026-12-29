@@ -4,6 +4,8 @@ import edu.sabanciuniv.hotelbookingapp.initialize.FrontDeskDemoData;
 import edu.sabanciuniv.hotelbookingapp.model.dto.FrontDeskDTO;
 import edu.sabanciuniv.hotelbookingapp.model.dto.FrontDeskRowDTO;
 import edu.sabanciuniv.hotelbookingapp.model.dto.RoomSlotDTO;
+import edu.sabanciuniv.hotelbookingapp.repository.BookingRepository;
+import edu.sabanciuniv.hotelbookingapp.repository.CustomerRepository;
 import edu.sabanciuniv.hotelbookingapp.repository.HotelRepository;
 import edu.sabanciuniv.hotelbookingapp.service.FrontDeskService;
 import org.junit.jupiter.api.BeforeEach;
@@ -46,6 +48,10 @@ class FrontDeskPagesTest {
     private FrontDeskService frontDeskService;
     @Autowired
     private HotelRepository hotelRepository;
+    @Autowired
+    private BookingRepository bookingRepository;
+    @Autowired
+    private CustomerRepository customerRepository;
 
     private Long hotelId;
     private FrontDeskDTO lists;
@@ -130,6 +136,21 @@ class FrontDeskPagesTest {
         // A second click on an old page
         mockMvc.perform(post(url + "/check-out").with(STAFF))
                 .andExpect(flash().attribute("errorMessage", "This booking is already checked-out"));
+    }
+
+    @Test
+    void staffCanViewFinalBillForALegacyLoyaltyStayWithoutTimestamps() throws Exception {
+        Long customerId = customerRepository.findByUsername("loyalty@hotel.com").orElseThrow().getId();
+        var booking = bookingRepository.findBookingsByCustomerId(customerId).get(0);
+        booking.setCheckedInAt(null);
+        booking.setCheckedOutAt(null);
+        bookingRepository.saveAndFlush(booking);
+
+        mockMvc.perform(get("/staff/front-desk/bookings/" + booking.getId())
+                        .with(user("staff6@hotel.com").roles("HOTEL_STAFF")))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Final bill")))
+                .andExpect(content().string(not(containsString("Nights stayed"))));
     }
 
     @Test
