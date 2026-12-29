@@ -110,8 +110,7 @@ public class FrontDeskServiceImpl implements FrontDeskService {
             result.setEarlyCheckOut(today.isBefore(booking.getCheckoutDate()));
             result.setOverdue(frontDeskRules.isOverdue(booking.getCheckoutDate(), today));
             result.setNightsStayed(nightsStayed(booking, today));
-        } else if (booking.getStatus() == BookingStatus.CHECKED_OUT
-                && booking.getCheckedInAt() != null && booking.getCheckedOutAt() != null) {
+        } else if (booking.getStatus() == BookingStatus.CHECKED_OUT && booking.getCheckedOutAt() != null) {
             result.setNightsStayed(nightsStayed(booking, booking.getCheckedOutAt().toLocalDate()));
         }
         return result;
@@ -148,7 +147,7 @@ public class FrontDeskServiceImpl implements FrontDeskService {
     @Override
     public CheckOutResultDTO checkOut(Long hotelId, Long bookingId, Long staffUserId) {
         BookingDTO booking = transactionTemplate.execute(status -> saveCheckOut(hotelId, bookingId, staffUserId));
-        long nights = nightsStayed(booking, booking.getCheckedOutAt().toLocalDate());
+        Long nights = nightsStayed(booking, booking.getCheckedOutAt().toLocalDate());
 
         return CheckOutResultDTO.builder()
                 .roomNumbers(findRoomNumbers(bookingId))
@@ -171,7 +170,11 @@ public class FrontDeskServiceImpl implements FrontDeskService {
     }
 
     // E7.1: the check-out is complete, so an error here is only logged and shown to staff
-    private Long awardPoints(BookingDTO booking, long nights) {
+    private Long awardPoints(BookingDTO booking, Long nights) {
+        if (nights == null) {
+            log.error("The loyalty points of booking ID {} were not awarded: the check-in time is unknown", booking.getId());
+            return null;
+        }
         try {
             return loyaltyService.awardForStay(booking.getCustomerId(), booking.getId(), nights);
         } catch (RuntimeException e) {
@@ -229,7 +232,11 @@ public class FrontDeskServiceImpl implements FrontDeskService {
                 .toList();
     }
 
-    private long nightsStayed(BookingDTO booking, LocalDate checkedOutOn) {
+    // Null for a booking from before the check-in time was recorded
+    private Long nightsStayed(BookingDTO booking, LocalDate checkedOutOn) {
+        if (booking.getCheckedInAt() == null) {
+            return null;
+        }
         return frontDeskRules.nightsStayed(booking.getCheckedInAt().toLocalDate(), checkedOutOn);
     }
 

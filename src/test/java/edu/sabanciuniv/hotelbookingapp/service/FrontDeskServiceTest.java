@@ -209,7 +209,7 @@ class FrontDeskServiceTest {
 
         CheckOutResultDTO result = frontDeskService.checkOut(hotel.getId(), booking.getId(), staffUserId);
 
-        assertEquals(new CheckOutResultDTO(List.of("103"), 2, 200L), result);
+        assertEquals(new CheckOutResultDTO(List.of("103"), 2L, 200L), result);
         assertEquals(BookingStatus.CHECKED_OUT, booking.getStatus());
         assertEquals(RoomStatus.DIRTY, statusOf("103"));
         assertEquals(pointsBefore + 200, loyaltyService.getSummary(customer.getId()).balance());

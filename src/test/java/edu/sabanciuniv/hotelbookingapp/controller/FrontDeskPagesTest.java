@@ -154,6 +154,27 @@ class FrontDeskPagesTest {
     }
 
     @Test
+    void guestWithoutACheckInTimeCanStillCheckOut() throws Exception {
+        String url = bookingUrl("Priya Nair");
+        Long bookingId = Long.valueOf(url.substring(url.lastIndexOf('/') + 1));
+        var booking = bookingRepository.findById(bookingId).orElseThrow();
+        booking.setCheckedInAt(null);
+        bookingRepository.saveAndFlush(booking);
+
+        mockMvc.perform(get(url).with(STAFF))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("/check-out\"")))
+                .andExpect(content().string(not(containsString("Nights stayed"))));
+        mockMvc.perform(post(url + "/check-out").with(STAFF))
+                .andExpect(redirectedUrl(url))
+                .andExpect(flash().attribute("message", "The guest is checked out. Now Dirty: room 205."))
+                .andExpect(flash().attribute("warningMessage", containsString("points could not be added")));
+        mockMvc.perform(get(url).with(STAFF))
+                .andExpect(content().string(containsString("Final bill")))
+                .andExpect(content().string(not(containsString("Nights stayed"))));
+    }
+
+    @Test
     void staffOfAnotherHotelIsRejected() throws Exception {
         String url = bookingUrl("Priya Nair");
         mockMvc.perform(get(url).with(OTHER_HOTEL_STAFF))
