@@ -18,4 +18,10 @@ public class HotelAvailabilityDTO {
     // Only the room types this hotel offers, lowest rank first
     private List<RoomTypeAvailabilityDTO> roomTypes;
 
+    private Double averageRating;
+
+    private long reviewCount;
+
+    private Double weightedRecommendedScore;
+
 }
