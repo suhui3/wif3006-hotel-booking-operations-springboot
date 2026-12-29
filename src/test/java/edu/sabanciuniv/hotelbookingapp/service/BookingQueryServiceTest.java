@@ -1,5 +1,6 @@
 package edu.sabanciuniv.hotelbookingapp.service;
 
+import edu.sabanciuniv.hotelbookingapp.TestPayments;
 import edu.sabanciuniv.hotelbookingapp.model.BookedRoom;
 import edu.sabanciuniv.hotelbookingapp.model.Booking;
 import edu.sabanciuniv.hotelbookingapp.model.Customer;
@@ -128,7 +129,7 @@ class BookingQueryServiceTest {
         bookingService.confirmBooking(BookingInitiationDTO.builder()
                 .hotelId(hotel.getId()).checkinDate(from).checkoutDate(to)
                 .roomSelections(List.of(new RoomSelectionDTO(RoomType.DELUXE, 2)))
-                .totalPrice(BigDecimal.valueOf(2040)).build(), customer.getUser().getId());
+                .totalPrice(BigDecimal.valueOf(2040)).build(), customer.getUser().getId(), 0, TestPayments.card());
 
         assertEquals(List.of(2, 2, 2), bookedDeluxe());
         assertEquals(BookingStatus.CONFIRMED, bookingQueryService

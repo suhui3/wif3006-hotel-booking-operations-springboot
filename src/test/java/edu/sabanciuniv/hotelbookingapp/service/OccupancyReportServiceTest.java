@@ -1,5 +1,6 @@
 package edu.sabanciuniv.hotelbookingapp.service;
 
+import edu.sabanciuniv.hotelbookingapp.TestPayments;
 import edu.sabanciuniv.hotelbookingapp.model.BookedRoom;
 import edu.sabanciuniv.hotelbookingapp.model.Booking;
 import edu.sabanciuniv.hotelbookingapp.model.Customer;
@@ -212,7 +213,7 @@ class OccupancyReportServiceTest {
         return bookingService.confirmBooking(BookingInitiationDTO.builder()
                 .hotelId(hotel.getId()).checkinDate(from).checkoutDate(to).roomSelections(rooms)
                 .totalPrice(pricingService.quote(hotel.getId(), from, to, rooms).getTotal())
-                .build(), customer.getUser().getId()).getId();
+                .build(), customer.getUser().getId(), 0, TestPayments.card()).getId();
     }
 
     private void saveBookingWithoutPrices(LocalDate from, LocalDate to, RoomType roomType, int count) {

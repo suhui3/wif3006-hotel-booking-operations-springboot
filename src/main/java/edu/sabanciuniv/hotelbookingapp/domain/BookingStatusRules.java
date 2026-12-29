@@ -56,9 +56,7 @@ public class BookingStatusRules {
         return switch (trigger) {
             case CUSTOMER -> to == BookingStatus.CANCELLED;
             case STAFF -> to == BookingStatus.CHECKED_IN || to == BookingStatus.CHECKED_OUT;
-            // Not CANCELLED: the guest would get no refund or points back. Add it with the refund of UC-13, if the
-            // team decides that managers can cancel.
-            case MANAGER -> to == BookingStatus.NO_SHOW;
+            case MANAGER -> to == BookingStatus.NO_SHOW || to == BookingStatus.CANCELLED;
             case SCHEDULER -> to == BookingStatus.NO_SHOW;
         };
     }

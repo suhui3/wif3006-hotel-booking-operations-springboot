@@ -62,7 +62,9 @@ class BookingStatusPagesTest {
     @Test
     void pageOffersOnlyTheChangesAllowedToday() throws Exception {
         mockMvc.perform(get(url(book(BookingStatus.CONFIRMED, 5))).with(MANAGER)).andExpect(status().isOk())
-                .andExpect(content().string(not(containsString(ANY_BUTTON))));
+                .andExpect(content().string(containsString("name=\"newStatus\" value=\"CANCELLED\"")))
+                .andExpect(content().string(containsString("The guest gets a full refund of $ 300.00.")))
+                .andExpect(content().string(not(containsString(NO_SHOW_BUTTON))));
         mockMvc.perform(get(url(book(BookingStatus.CONFIRMED, 0))).with(MANAGER)).andExpect(status().isOk())
                 .andExpect(content().string(containsString(NO_SHOW_BUTTON)));
         mockMvc.perform(get(url(book(BookingStatus.CHECKED_OUT, -5))).with(MANAGER)).andExpect(status().isOk())
@@ -87,7 +89,6 @@ class BookingStatusPagesTest {
         Booking confirmed = book(BookingStatus.CONFIRMED, 30);
         assertMessageAfterChange(confirmed, "NO_SHOW", "A booking can be marked as no-show only from its check-in date");
         assertMessageAfterChange(confirmed, "CHECKED_IN", "You are not allowed to change a booking to checked-in");
-        assertMessageAfterChange(confirmed, "CANCELLED", "You are not allowed to change a booking to cancelled");
         assertEquals(BookingStatus.CONFIRMED, confirmed.getStatus());
     }
 

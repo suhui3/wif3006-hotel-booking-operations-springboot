@@ -1,5 +1,6 @@
 package edu.sabanciuniv.hotelbookingapp.service;
 
+import edu.sabanciuniv.hotelbookingapp.TestPayments;
 import edu.sabanciuniv.hotelbookingapp.exception.RoomsUnavailableException;
 import edu.sabanciuniv.hotelbookingapp.model.BookedRoom;
 import edu.sabanciuniv.hotelbookingapp.model.Booking;
@@ -165,7 +166,7 @@ class AvailabilityServiceTest {
     private void confirm(RoomSelectionDTO... selections) {
         bookingService.confirmBooking(BookingInitiationDTO.builder()
                 .hotelId(hotel.getId()).checkinDate(checkin).checkoutDate(checkin.plusDays(2))
-                .roomSelections(List.of(selections)).totalPrice(BigDecimal.valueOf(6800)).build(), customer.getUser().getId());
+                .roomSelections(List.of(selections)).totalPrice(BigDecimal.valueOf(6800)).build(), customer.getUser().getId(), 0, TestPayments.card());
     }
 
     private Booking book(LocalDate from, LocalDate to, int deluxeRooms) {
