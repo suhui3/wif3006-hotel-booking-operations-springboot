@@ -2,7 +2,10 @@ package edu.sabanciuniv.hotelbookingapp.controller;
 
 import edu.sabanciuniv.hotelbookingapp.model.dto.HotelAvailabilityDTO;
 import edu.sabanciuniv.hotelbookingapp.model.dto.HotelSearchDTO;
+import edu.sabanciuniv.hotelbookingapp.model.dto.HotelReviewSummaryDTO;
+import edu.sabanciuniv.hotelbookingapp.model.dto.ReviewDTO;
 import edu.sabanciuniv.hotelbookingapp.service.HotelSearchService;
+import edu.sabanciuniv.hotelbookingapp.service.ReviewService;
 import jakarta.persistence.EntityNotFoundException;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -24,6 +27,7 @@ import java.util.List;
 public class HotelSearchController {
 
     private final HotelSearchService hotelSearchService;
+    private final ReviewService reviewService;
 
     @GetMapping("/search")
     public String showSearchForm(@ModelAttribute("hotelSearchDTO") HotelSearchDTO hotelSearchDTO) {
@@ -111,6 +115,8 @@ public class HotelSearchController {
             model.addAttribute("durationDays", durationDays);
             model.addAttribute("checkinDate", checkinDate);
             model.addAttribute("checkoutDate", checkoutDate);
+            model.addAttribute("reviewLoadFailed", false);
+            loadReviews(id, model);
 
             return "hotelsearch/hotel-details";
 
@@ -131,6 +137,23 @@ public class HotelSearchController {
             log.error("An error occurred while searching for hotels", e);
             redirectAttributes.addFlashAttribute("errorMessage", "An unexpected error occurred. Please try again later.");
             return "redirect:/search";
+        }
+    }
+
+    private void loadReviews(Long hotelId, Model model) {
+        try {
+            HotelReviewSummaryDTO reviewSummary = reviewService.getHotelReviewSummary(hotelId);
+            List<ReviewDTO> reviews = reviewService.getHotelReviews(hotelId);
+            model.addAttribute("reviewSummary", reviewSummary);
+            model.addAttribute("reviews", reviews);
+        } catch (RuntimeException e) {
+            log.error("Could not load reviews for hotel {}; showing hotel details without reviews", hotelId, e);
+            model.addAttribute("reviewSummary", HotelReviewSummaryDTO.builder()
+                    .averageRating(0.0)
+                    .reviewCount(0)
+                    .build());
+            model.addAttribute("reviews", List.of());
+            model.addAttribute("reviewLoadFailed", true);
         }
     }
 

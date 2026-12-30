@@ -67,6 +67,43 @@
                         </a>
                     </div>
                 </div>
+                <div class="card mt-3" th:if="${reviewEligibility != null}">
+                    <div class="card-header">
+                        <h3 class="mb-0">Review this stay</h3>
+                    </div>
+                    <div class="card-body">
+                        <div th:if="${reviewEligibility.alreadyReviewed}">
+                            <p class="text-success mb-2" th:text="${reviewEligibility.message}"></p>
+                            <p class="mb-1">
+                                <strong th:text="${reviewEligibility.existingReview.rating} + ' / 5'">5 / 5</strong>
+                            </p>
+                            <p class="mb-0" th:text="${reviewEligibility.existingReview.comment}">Review text</p>
+                        </div>
+                        <div th:if="${reviewEligibility.eligible}">
+                            <p class="text-muted">You can submit one review within 30 days of check-out.</p>
+                            <form th:action="@{/customer/bookings/{id}/review(id=${bookingDTO.id})}"
+                                  th:object="${reviewSubmissionDTO}" method="post">
+                                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                                <div class="mb-3">
+                                    <label for="rating" class="form-label">Rating</label>
+                                    <select id="rating" class="form-select" th:field="*{rating}" required>
+                                        <option value="">Choose a rating</option>
+                                        <option th:each="rating : ${#numbers.sequence(1, 5)}"
+                                                th:value="${rating}" th:text="${rating}"></option>
+                                    </select>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="comment" class="form-label">Review</label>
+                                    <textarea id="comment" class="form-control" th:field="*{comment}"
+                                              rows="5" maxlength="2000" required></textarea>
+                                </div>
+                                <button type="submit" class="btn btn-primary">Submit review</button>
+                            </form>
+                        </div>
+                        <p th:if="${!reviewEligibility.eligible and !reviewEligibility.alreadyReviewed}"
+                           class="text-muted mb-0" th:text="${reviewEligibility.message}"></p>
+                    </div>
+                </div>
                 <div class="mt-3">
                     <a href="/customer/bookings" class="btn btn-primary">Back to Bookings</a>
                     <a th:if="${bookingDTO.status.name() == 'CONFIRMED'}" class="btn btn-outline-danger"

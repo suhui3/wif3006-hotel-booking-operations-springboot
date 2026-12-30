@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>Fragment: Hotel Reviews</title>
+</head>
+<body>
+<section th:fragment="reviews(reviewSummary, reviews)">
+    <hr>
+    <div class="row mb-4">
+        <div class="col-md-12">
+            <h4>Guest reviews</h4>
+            <p class="mb-3">
+                <strong th:text="${#numbers.formatDecimal(reviewSummary.averageRating, 1, 1)}">0.0</strong>
+                <span th:text="' / 5 (' + reviewSummary.reviewCount + ' reviews)'">(0 reviews)</span>
+            </p>
+
+            <div th:if="${reviewLoadFailed}" class="alert alert-warning">
+                Reviews are temporarily unavailable.
+            </div>
+
+            <div th:if="${reviewSummary.reviewCount == 0 and !reviewLoadFailed}" class="text-muted">
+                No reviews yet
+            </div>
+
+            <article th:each="review : ${reviews}" class="border rounded p-3 mb-3">
+                <div class="d-flex justify-content-between">
+                    <strong th:text="${review.reviewerName}">Reviewer</strong>
+                    <span th:text="${review.rating} + ' / 5'">5 / 5</span>
+                </div>
+                <p class="small text-muted mb-2"
+                   th:text="${#temporals.format(review.createdAt, 'dd MMM yyyy')}">Date</p>
+                <p class="mb-0" th:text="${review.comment}">Review text</p>
+            </article>
+        </div>
+    </div>
+</section>
+</body>
+</html>
