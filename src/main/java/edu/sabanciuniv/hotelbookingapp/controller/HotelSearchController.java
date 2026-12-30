@@ -1,6 +1,7 @@
 package edu.sabanciuniv.hotelbookingapp.controller;
 
 import edu.sabanciuniv.hotelbookingapp.model.dto.HotelAvailabilityDTO;
+import edu.sabanciuniv.hotelbookingapp.model.dto.HotelSearchCriteria;
 import edu.sabanciuniv.hotelbookingapp.model.dto.HotelSearchDTO;
 import edu.sabanciuniv.hotelbookingapp.model.dto.HotelReviewSummaryDTO;
 import edu.sabanciuniv.hotelbookingapp.model.dto.ReviewDTO;
@@ -19,7 +20,9 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.time.temporal.ChronoUnit;
+import java.math.BigDecimal;
 import java.util.List;
+import java.util.Locale;
 
 @Controller
 @RequiredArgsConstructor
@@ -57,6 +60,8 @@ public class HotelSearchController {
             @RequestParam String checkinDate,
             @RequestParam String checkoutDate,
             @RequestParam(required = false) String sort,
+            @RequestParam(required = false) BigDecimal maxPrice,
+            @RequestParam(required = false) Double minimumRating,
             Model model,
             RedirectAttributes redirectAttributes) {
         try {
@@ -64,11 +69,17 @@ public class HotelSearchController {
             LocalDate parsedCheckoutDate = LocalDate.parse(checkoutDate);
 
             validateCheckinAndCheckoutDates(parsedCheckinDate, parsedCheckoutDate);
+            validateSearchCriteria(maxPrice, minimumRating, sort);
 
             log.info("Searching hotels for city {} between dates {} and {}", city, checkinDate, checkoutDate);
             boolean useRecommendedRanking = "recommended".equalsIgnoreCase(sort);
+            HotelSearchCriteria criteria = HotelSearchCriteria.builder()
+                    .maxPrice(maxPrice)
+                    .minimumRating(minimumRating)
+                    .sort(sort)
+                    .build();
             List<HotelAvailabilityDTO> hotels = hotelSearchService.findAvailableHotelsByCityAndDate(
-                    city, parsedCheckinDate, parsedCheckoutDate, useRecommendedRanking);
+                    city, parsedCheckinDate, parsedCheckoutDate, useRecommendedRanking, criteria);
 
             if (hotels.isEmpty()) {
                 model.addAttribute("noHotelsFound", true);
@@ -81,6 +92,12 @@ public class HotelSearchController {
             model.addAttribute("days", durationDays);
             model.addAttribute("checkinDate", checkinDate);
             model.addAttribute("checkoutDate", checkoutDate);
+            model.addAttribute("sort", sort);
+            model.addAttribute("maxPrice", maxPrice);
+            model.addAttribute("minimumRating", minimumRating);
+            model.addAttribute("recommendedUnavailable",
+                    useRecommendedRanking && hotels.stream()
+                            .anyMatch(hotel -> hotel.getWeightedRecommendedScore() == null));
 
         } catch (DateTimeParseException e) {
             log.error("Invalid date format provided for URL search", e);
@@ -166,10 +183,17 @@ public class HotelSearchController {
         }
     }
 
-    private void parseAndValidateBookingDates(String checkinDate, String checkoutDate) {
-        LocalDate parsedCheckinDate = LocalDate.parse(checkinDate);
-        LocalDate parsedCheckoutDate = LocalDate.parse(checkoutDate);
-        validateCheckinAndCheckoutDates(parsedCheckinDate, parsedCheckoutDate);
+    private void validateSearchCriteria(BigDecimal maxPrice, Double minimumRating, String sort) {
+        if (maxPrice != null && maxPrice.signum() <= 0) {
+            throw new IllegalArgumentException("Maximum price must be greater than 0.");
+        }
+        if (minimumRating != null && (minimumRating < 1 || minimumRating > 5)) {
+            throw new IllegalArgumentException("Minimum rating must be between 1 and 5.");
+        }
+        if (sort != null && !List.of(
+                "price-low", "price-high", "rating", "recommended").contains(sort.toLowerCase(Locale.ROOT))) {
+            throw new IllegalArgumentException("The selected sort option is invalid.");
+        }
     }
 
 }

@@ -63,7 +63,8 @@ public class ReviewServiceImpl implements ReviewService {
                 .filter(review -> {
                     boolean valid = isValidReview(review);
                     if (!valid) {
-                        log.warn("Ignoring invalid review {} for hotel {}", review.getId(), hotelId);
+                        log.warn("Ignoring invalid review {} for hotel {}",
+                                review == null ? null : review.getId(), hotelId);
                     }
                     return valid;
                 })
@@ -76,6 +77,13 @@ public class ReviewServiceImpl implements ReviewService {
     public ReviewEligibilityDTO getReviewEligibility(Long bookingId, Long customerId) {
         Booking booking = findOwnedBooking(bookingId, customerId);
         Review existingReview = reviewRepository.findByBookingId(bookingId).orElse(null);
+
+        if (existingReview != null) {
+            if (!isValidReview(existingReview)) {
+                log.warn("Ignoring invalid existing review {} for booking {}", existingReview.getId(), bookingId);
+                existingReview = null;
+            }
+        }
 
         if (existingReview != null) {
             return ReviewEligibilityDTO.builder()

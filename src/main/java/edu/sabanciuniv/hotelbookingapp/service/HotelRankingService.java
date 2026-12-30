@@ -17,4 +17,6 @@ public interface HotelRankingService {
      */
     void rankRecommended(List<HotelAvailabilityDTO> hotels);
 
+    boolean hasValidConfiguration();
+
 }

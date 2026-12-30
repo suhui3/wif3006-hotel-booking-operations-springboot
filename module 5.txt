@@ -1,0 +1,273 @@
+Module 5: Guest Experience & Reviews
+
+
+UC-21 Sort and Filter Hotels
+Use Case Name
+Sort and Filter Hotels
+Use Case ID
+UC-21
+Super Use Case
+None
+Description
+Allows customer to filter and order available hotels using price and average rating criteria while preserving the original city and date search
+Priority
+High
+Actor
+Customer
+Trigger
+The customer applies sorting or filtering controls to the hotel search result page
+Precondition
+1. Customer must be logged in into the system
+2. A valid city & date search is selected
+3. Hotels availability data and respective rating data are available
+Postcondition
+1. Result list of hotels matching selected filters is displayed with order
+2. The selected filters remain unchanged
+Main Flow
+The customer opens the search page and enters city, check-in date and check-out date.
+The system validates the city and date range and searches for hotels matching the filters.
+The system displays the search results.
+The customer views the search results and selects price range and/or minimum average rating.
+The customer selects a sort option: Price: Low to high, Price: High to low, Rating: High to low, or Recommended.
+The system validates the selected values and the existing availability search is executed.
+The system applies the price and/or rating filters.
+The system sorts the matching hotels.
+The system displays the filtered result list and active filter values.
+
+Extension point "Recommended sort selected" (step 5): UC-25 runs.
+Alternative Flow
+A5.1 Sort only: The customer selects a sort option without applying any filters. The system sorts the existing availability results accordingly.
+
+A4.1 Reset filters: The customers reset filters and returns to the complete availability result set.
+
+A7.1 No matches: No hotels match the selected filters. The system displays a no-results message and allows customer to modify the filters.
+Exception Flow
+E6.1 Invalid filter values: The system detects an invalid price range or rating value and displayed a validation message
+
+E7.1 Rating data unavailable: The system treats those hotels as unrated and excluded from minimum-rating filter results.
+
+E2.1/E6.2 Search or database failure: The system displays an error message while preserving the original search parameters.
+
+
+UC-22 View Hotel Reviews
+Use Case Name
+View Hotel Reviews
+Use Case ID
+UC-22
+Super Use Case
+None
+Description
+Displays the hotel’s average rating, review count and guest review list together with the existing map, availability and room selection information
+Priority
+High
+Actor
+Customer
+Trigger
+The customer opens a hotel details page
+Precondition
+1. Customer must be logged in into the system
+2. A valid hotel ID and stay date range are supplied
+3. The hotel exists and is available for the requested dates
+Postcondition
+1. The hotel details page shows average rating and review count
+2. The existing map, availability, price, room-selection and published reviews remains intact and published.
+Main Flow
+1. The customer select a hotel from the search results
+2. The existing hotel-search loads hotel details and availability
+3. The system loads published reviews for the hotel
+4. The system calculates the average rating and total review count
+5. The system displays rating summary
+6. The system displays reviews with rating, text, reviewer name and review date
+7. The system continues to show the existing map and room selection controls
+Alternative Flow
+A3.1 No reviews: The system displays “No reviews yet” and zero review count
+
+A3.2 Long review list: The system load reviews in pages rather than all at once
+
+A6.1 Review text unavailable: The system displays the rating and reviewer metadata without text
+Exception Flow
+E2.1 Hotel no longer exists or is unavailable: The system redirects to search with an error
+
+E3.1 Review retrieval fails: The system shows the hotel details without reviews and log the error
+
+E6.1 Invalid review data: The system ignores invalid records and log a data integrity warning
+
+
+UC-23 Submit Post-stay Review
+Use Case Name
+Submit Post-stay Review
+Use Case ID
+UC-23
+Super Use Case
+None
+Description
+Allows customer to submit one rating and review for a stay only after check-out and only within 30 days of check-out
+Priority
+High
+Actor
+Customer
+Trigger
+The customer selects ‘write review’ from an eligible completed booking
+Precondition
+The Customer is logged into the system.
+Booking belongs to that customer.
+The booking status is Checked-out.
+The current date is no later than 30 days after the check-out date.
+The booking has no existing review.
+Postcondition
+One review is stored for the booking and linked to the customer, hotel and booking.
+Hotel’s average rating and review count are recalculated.
+Customer cannot submit another review for the same stay.
+Main Flow
+The customer opens their booking details.
+The system checks the review eligibility rules.
+If eligible, the system displays the review form.
+The customer enters a rating from 1 to 5 and review text.
+The customer submits the review.
+The system validates the rating and review text.
+The system saves the review.
+The system recalculates the hotel review aggregates.
+The system displays confirmation and disables further review submissions for that booking.
+Alternative Flow
+A3.1 Not yet eligible: The system explains that review submission becomes available only after check-out
+
+A3.2 Review period expired: The system explains that the 30-day review period has ended
+
+A3.3 Already reviewed: The system displays the existing review instead of the submission  form
+Exception Flow
+E3.1 Booking not owned by the customer: The system denies access
+
+E6.1 Invalid rating or text: The system displays validation errors
+
+E7.1 Concurrent duplicate submission: The database uniqueness constraint prevents a second review
+
+E8.1 Review persistence or aggregate update fails: The system returns an error and do not report success
+
+
+
+UC-24 Manage Service Requests
+Use Case Name
+Manage service requests
+Use Case ID
+UC-24
+Super Use Case
+None
+Description
+Allows guests to request services such as towels or repairs during a stay and track the request status. Hotel Staff can view and update requests for their own hotel.
+Priority
+High
+Actor
+Customer, Hotel Staff
+Trigger
+The Customer submits a request from a checked-in booking, or Hotel Staff update a request status.
+Precondition
+Customer must be logged into the system and owns the booking
+The booking status is Checked-in.
+Hotel Staff are logged in and assigned to the booking's hotel.
+Postcondition
+A guest service request is saved with request type, details, status and timestamps.
+The customer can view the current request status.
+Main Flow
+The customer opens their active booking.
+The system displays existing previous service request for that booking.
+The customer selects a request type.
+The customer enters request details.
+The customer submits the request.
+The system validates ownership and active-stay eligibility.
+The system creates a request with status ‘Pending’.
+Hotel Staff open the service request queue.
+Hotel Staff change the status to 'In progress' or 'Resolved'.
+The customer sees the request and its current status.
+The system records the status change and timestamp.
+Alternative Flow
+A1.1 No active request: The system displays an empty request list.
+
+A8.1 Staff have no requests: The staff queue shows an empty state.
+Exception Flow
+E6.1 Booking not active or not owned by the customer: The system denies request submission.
+
+E8.1 Staff not assigned to that hotel: The system denies status update.
+
+E11.1 Invalid status transition: The system rejects the update.
+
+
+UC-25 Rank Recommended Hotels
+Use Case Name
+Rank recommended hotels
+Use Case ID
+UC-25
+Super Use Case
+None
+Description
+Ranks available hotels using a weighted rating that considers both the hotel’s average rating and the number of reviews, preventing a hotel with very few reviews from outranking a well-established hotel
+Priority
+Medium
+Actor
+- (the Customer, through UC-21)
+Trigger
+The customer selects the ‘Recommended’ sorting option
+Precondition
+A valid availability search has produced a result set.
+Published review counts and average ratings are available.
+A global average rating and confidence threshold are configured.
+Postcondition
+The available hotels are ordered by a descending weighted recommended score.
+Hotels with no reviews receive score based on the configured global average.
+Availability, city and date criteria remain unchanged.
+Main Flow
+The customer selects ‘Recommended’ sorting.
+The system retrieves each hotel’s: Average rating (R) and review count (v)
+The system retrieves: global average rating (C) and confidence threshold (m)
+The system calculates: weightedScore = (v / (v+m)) x R + (m / (v+m)) x C
+The system sorts hotels by descending weighted score
+The system displays the recommended ranking
+If scores are equal, the system uses average rating, review count and hotel name as tie-breakers.
+Alternative Flow
+A2.1 No reviews: The system uses the global average rating as the hotel’s weighted score
+
+A6.1 Recommended unavailable: The system falls back to average-rating sorting and display a notice
+
+A7.1 Ties: The system applies tie-breakers so results remain stable
+Exception Flow
+E2.1 Review aggregate data is missing: The system excludes the hotel from Recommended ranking or use the configured default
+
+E6.1 Invalid ranking configuration: The system logs the error and fall back to existing search order
+
+E6.2 Ranking calculation fails: The system displays the original availability results without false ranking data
+
+
+------------------------------------------------------------------------------------------------------------------------------------------
+
+
+Module 5: Guest Experience & Reviews (UC-21 to UC-25)
+Provides: ReviewService, ServiceRequestService, HotelRankingService.
+Requires: BookingService (M3); AvailabilityService and PricingService (M2) for search.
+Sorting: the Rating sort uses the plain average. The Recommended sort uses the weighted rating WR = v/(v+m)·R + m/(v+m)·C, where R is the hotel's average rating, v its number of reviews, C the average across all hotels and m a minimum-reviews weight (for example 10). A hotel with no reviews gets C.
+New data: Review (booking, unique; customer; hotel; rating 1 to 5; comment; createdAt); ServiceRequest (booking, type, description, status, handledBy staff, createdAt, updatedAt) with ServiceRequestType and ServiceRequestStatus enums.
+UC-24 actors are Customer and Hotel Staff (D1). The Use Cases tab still lists Customer, Hotel Manager, so that row needs updating.
+
+
+Use case
+Main classes (new or changed)
+UC-21 Sort and Filter Hotels
+HotelSearchServiceImpl, HotelAvailabilityDTO with price and rating, HotelSearchController, search-results.html
+UC-22 View Hotel Reviews
+Review and repository, ReviewService, hotel-details.html
+UC-23 Submit Post-Stay Review
+ReviewService.submit with the eligibility check: booking checked out, one review per booking
+UC-24 Manage Service Requests
+ServiceRequest, its enums and repository, ServiceRequestService, a customer page and a staff page
+UC-25 Rank Recommended Hotels
+HotelRankingService, Recommended option in search-results.html
+
+**DO NOT EDIT ANY EXISTING FILES, ONLY EXISTING FILES U CAN CHANGE IS BELOW
+hotelsearch/hotel-details.html
+M2, M5
+M5 uses a separate reviews fragment
+HotelSearchServiceImpl, search-results.html
+M2, M5
+M2's changes are already in main
+customer/bookings-details.html
+M3, M5
+Separate sections for cancel and bill, and for review and reque
+

@@ -28,6 +28,46 @@
                         </tbody>
                     </table>
                 </div>
+                <form method="get" th:action="@{/search-results}" class="card card-body mb-4">
+                    <input type="hidden" name="city" th:value="${city}">
+                    <input type="hidden" name="checkinDate" th:value="${checkinDate}">
+                    <input type="hidden" name="checkoutDate" th:value="${checkoutDate}">
+                    <div class="row g-3 align-items-end">
+                        <div class="col-md-3">
+                            <label for="maxPrice" class="form-label">Maximum price</label>
+                            <input id="maxPrice" name="maxPrice" type="number" min="0.01" step="0.01"
+                                   class="form-control" th:value="${maxPrice}">
+                        </div>
+                        <div class="col-md-3">
+                            <label for="minimumRating" class="form-label">Minimum rating</label>
+                            <select id="minimumRating" name="minimumRating" class="form-select">
+                                <option value="">Any rating</option>
+                                <option th:each="rating : ${#numbers.sequence(1, 5)}"
+                                        th:value="${rating}" th:text="${rating}"
+                                        th:selected="${minimumRating != null and minimumRating == rating}">
+                                </option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label for="sort" class="form-label">Sort by</label>
+                            <select id="sort" name="sort" class="form-select">
+                                <option value="">Default</option>
+                                <option value="price-low" th:selected="${sort == 'price-low'}">Price: Low to high</option>
+                                <option value="price-high" th:selected="${sort == 'price-high'}">Price: High to low</option>
+                                <option value="rating" th:selected="${sort == 'rating'}">Rating: High to low</option>
+                                <option value="recommended" th:selected="${sort == 'recommended'}">Recommended</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3 d-flex gap-2">
+                            <button type="submit" class="btn btn-primary">Apply</button>
+                            <a th:href="@{/search-results(city=${city}, checkinDate=${checkinDate}, checkoutDate=${checkoutDate})}"
+                               class="btn btn-outline-secondary">Reset</a>
+                        </div>
+                    </div>
+                </form>
+                <div th:if="${recommendedUnavailable}" class="alert alert-warning">
+                    Recommended ranking is unavailable. Hotels are shown in the existing search order.
+                </div>
                 <div th:if="${noHotelsFound}" class="alert alert-danger text-center">
                     <p class="fs-5">No hotels found for the provided criteria.<br>Please try again with different dates or city.</p>
                     <div class="mt-3">
@@ -40,6 +80,15 @@
                             <div class="col-md-12">
                                 <div class="card-body">
                                     <h5 class="card-title fw-bold" th:text="${hotel.name}">Hotel Name</h5>
+                                    <p class="small mb-0"
+                                       th:if="${hotel.averageRating != null}"
+                                       th:text="${#numbers.formatDecimal(hotel.averageRating, 1, 1)} + ' / 5 (' + hotel.reviewCount + ' reviews)'">
+                                        Rating
+                                    </p>
+                                    <p class="small text-muted mb-0"
+                                       th:if="${hotel.averageRating == null}">
+                                        No reviews yet
+                                    </p>
                                 </div>
                             </div>
                         </div>
