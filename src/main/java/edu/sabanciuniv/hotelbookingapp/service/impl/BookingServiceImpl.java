@@ -168,6 +168,8 @@ public class BookingServiceImpl implements BookingService {
                 .collect(Collectors.toList());
 
         User customerUser = booking.getCustomer().getUser();
+        // Without a payment record the price is null, so that the pages still open. The bill reports it as an error.
+        Payment payment = booking.getPayment();
 
         return BookingDTO.builder()
                 .id(booking.getId())
@@ -178,15 +180,15 @@ public class BookingServiceImpl implements BookingService {
                 .checkinDate(booking.getCheckinDate())
                 .checkoutDate(booking.getCheckoutDate())
                 .roomSelections(roomSelections)
-                .totalPrice(booking.getPayment().getTotalPrice())
-                .discountAmount(booking.getPayment().getDiscountAmount())
-                .refundAmount(booking.getPayment().getRefundAmount())
+                .totalPrice(payment == null ? null : payment.getTotalPrice())
+                .discountAmount(payment == null ? null : payment.getDiscountAmount())
+                .refundAmount(payment == null ? null : payment.getRefundAmount())
                 .hotelName(booking.getHotel().getName())
                 .hotelAddress(addressDto)
                 .customerName(customerUser.getName() + " " + customerUser.getLastName())
                 .customerEmail(customerUser.getUsername())
-                .paymentStatus(booking.getPayment().getPaymentStatus())
-                .paymentMethod(booking.getPayment().getPaymentMethod())
+                .paymentStatus(payment == null ? null : payment.getPaymentStatus())
+                .paymentMethod(payment == null ? null : payment.getPaymentMethod())
                 .status(booking.getStatus())
                 .checkedInAt(booking.getCheckedInAt())
                 .checkedOutAt(booking.getCheckedOutAt())

@@ -44,4 +44,7 @@ public class StaffBookingDTO {
     // Null before check-in, and for a booking that was cancelled or not used
     private BillDTO bill;
 
+    // Why the bill could not be generated, or null. The guest cannot be checked out without a bill.
+    private String billProblem;
+
 }
