@@ -14,4 +14,6 @@ public interface StaffRepository extends JpaRepository<Staff, Long> {
     @Query("SELECT s.hotel.id FROM Staff s WHERE s.user.id = :userId")
     Optional<Long> findHotelIdByUserId(@Param("userId") Long userId);
 
+    Optional<Staff> findByUserId(Long userId);
+
 }

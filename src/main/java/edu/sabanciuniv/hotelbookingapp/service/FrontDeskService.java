@@ -5,7 +5,9 @@ import edu.sabanciuniv.hotelbookingapp.model.dto.FrontDeskDTO;
 import edu.sabanciuniv.hotelbookingapp.model.dto.StaffBookingDTO;
 
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Arrivals and departures, check-in and check-out (UC-16 to UC-18). The hotel ID must be the hotel of the logged-in
@@ -23,6 +25,12 @@ public interface FrontDeskService {
      * @throws jakarta.persistence.EntityNotFoundException if the booking is not at this hotel
      */
     StaffBookingDTO findBooking(Long hotelId, Long bookingId);
+
+    /**
+     * The assigned room numbers per booking ID. Bookings without a room are left out. Module 5 uses it to show staff
+     * where a service request comes from (UC-24).
+     */
+    Map<Long, List<String>> findRoomNumbers(Collection<Long> bookingIds);
 
     /**
      * Assigns the rooms and changes the status to CHECKED_IN, or saves nothing at all. It locks the hotel, so that
@@ -46,6 +54,7 @@ public interface FrontDeskService {
      * @param staffUserId the id of the user account, not of the staff record
      * @throws jakarta.persistence.EntityNotFoundException if the booking is not at this hotel
      * @throws IllegalStateException if the guest is not checked in, or has no room
+     * @throws edu.sabanciuniv.hotelbookingapp.exception.BillGenerationException if the bill cannot be generated
      * @throws org.springframework.dao.OptimisticLockingFailureException if someone else changed the booking meanwhile
      */
     CheckOutResultDTO checkOut(Long hotelId, Long bookingId, Long staffUserId);

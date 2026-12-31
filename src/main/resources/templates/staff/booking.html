@@ -88,11 +88,17 @@
             </div>
 
             <!-- UC-18 Check out -->
-            <div class="col-md-6 mb-4" th:if="${details.checkOutAllowed or booking.status.name() == 'CHECKED_OUT'}">
-                <h4 th:text="${details.checkOutAllowed ? 'Check out' : 'Final bill'}">Check out</h4>
+            <div class="col-md-6 mb-4" th:if="${details.bill != null or details.billProblem != null}">
+                <h4 th:text="${booking.status.name() == 'CHECKED_OUT' ? 'Final bill' : 'Check out'}">Check out</h4>
                 <p th:if="${details.nightsStayed != null}">Nights stayed: <strong th:text="${details.nightsStayed}">1</strong></p>
-                <div th:replace="~{fragment/bill :: lines(${details.bill})}"></div>
-                <div class="alert alert-warning" th:if="${details.earlyCheckOut}">
+                <div class="alert alert-danger" th:if="${details.billProblem != null}">
+                    <span th:text="${details.billProblem}">The bill could not be generated.</span>
+                    <span th:if="${booking.status.name() == 'CHECKED_IN'}">The guest cannot be checked out and stays checked in.</span>
+                </div>
+                <th:block th:if="${details.bill != null}">
+                    <div th:replace="~{fragment/bill :: lines(${details.bill})}"></div>
+                </th:block>
+                <div class="alert alert-warning" th:if="${details.checkOutAllowed and details.earlyCheckOut}">
                     This is an early check-out. The booking is until <span th:text="${booking.checkoutDate}">2027-01-02</span>.
                     The remaining nights are not released for new bookings.
                 </div>

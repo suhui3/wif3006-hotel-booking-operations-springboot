@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>Fragment: Hotel Reviews</title>
+</head>
+<body>
+<section th:fragment="reviews(reviewSummary, reviewPage)" id="reviews">
+    <hr>
+    <div class="row mb-4">
+        <div class="col-md-12">
+            <h4>Guest reviews</h4>
+            <p class="mb-3">
+                <strong th:text="${#numbers.formatDecimal(reviewSummary.averageRating, 1, 1)}">0.0</strong>
+                <span th:text="' / 5 (' + ${reviewSummary.reviewCount} + (${reviewSummary.reviewCount} == 1 ? ' review)' : ' reviews)')">(0 reviews)</span>
+            </p>
+
+            <div th:if="${reviewLoadFailed}" class="alert alert-warning">
+                Reviews are temporarily unavailable.
+            </div>
+
+            <div th:if="${reviewSummary.reviewCount == 0 and !reviewLoadFailed}" class="text-muted">
+                No reviews yet
+            </div>
+
+            <article th:each="review : ${reviewPage.reviews}" class="border rounded p-3 mb-3">
+                <div class="d-flex justify-content-between">
+                    <strong th:text="${review.reviewerName}">Reviewer</strong>
+                    <span th:text="${review.rating} + ' / 5'">5 / 5</span>
+                </div>
+                <p class="small text-muted mb-2"
+                   th:text="${#temporals.format(review.createdAt, 'dd MMM yyyy')}">Date</p>
+                <p class="mb-0" th:unless="${#strings.isEmpty(review.comment)}" th:text="${review.comment}">Review text</p>
+            </article>
+
+            <nav th:if="${reviewPage.totalPages > 1}" class="d-flex align-items-center gap-3" aria-label="Review pages">
+                <a class="btn btn-outline-secondary btn-sm" th:if="${reviewPage.page > 1}"
+                   th:href="@{/hotel-details/{id}(id=${hotel.id}, checkinDate=${checkinDate}, checkoutDate=${checkoutDate}, reviewPage=${reviewPage.page - 1})} + '#reviews'">Newer reviews</a>
+                <span class="small text-muted" th:text="'Page ' + ${reviewPage.page} + ' of ' + ${reviewPage.totalPages}">Page 1 of 2</span>
+                <a class="btn btn-outline-secondary btn-sm" th:if="${reviewPage.page < reviewPage.totalPages}"
+                   th:href="@{/hotel-details/{id}(id=${hotel.id}, checkinDate=${checkinDate}, checkoutDate=${checkoutDate}, reviewPage=${reviewPage.page + 1})} + '#reviews'">Older reviews</a>
+            </nav>
+        </div>
+    </div>
+</section>
+</body>
+</html>

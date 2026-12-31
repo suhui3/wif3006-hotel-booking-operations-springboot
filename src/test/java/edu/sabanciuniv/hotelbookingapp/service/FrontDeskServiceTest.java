@@ -1,5 +1,6 @@
 package edu.sabanciuniv.hotelbookingapp.service;
 
+import edu.sabanciuniv.hotelbookingapp.exception.BillGenerationException;
 import edu.sabanciuniv.hotelbookingapp.initialize.FrontDeskDemoData;
 import edu.sabanciuniv.hotelbookingapp.initialize.RoomPricingDemoData;
 import edu.sabanciuniv.hotelbookingapp.model.BookedRoom;
@@ -19,6 +20,7 @@ import edu.sabanciuniv.hotelbookingapp.model.enums.RoomStatus;
 import edu.sabanciuniv.hotelbookingapp.model.enums.RoomType;
 import edu.sabanciuniv.hotelbookingapp.repository.BookingRepository;
 import edu.sabanciuniv.hotelbookingapp.repository.HotelRepository;
+import edu.sabanciuniv.hotelbookingapp.repository.PaymentRepository;
 import edu.sabanciuniv.hotelbookingapp.repository.RoomAssignmentRepository;
 import edu.sabanciuniv.hotelbookingapp.repository.RoomUnitRepository;
 import edu.sabanciuniv.hotelbookingapp.repository.UserRepository;
@@ -79,6 +81,8 @@ class FrontDeskServiceTest {
     private RoomAssignmentRepository roomAssignmentRepository;
     @Autowired
     private BookingRepository bookingRepository;
+    @Autowired
+    private PaymentRepository paymentRepository;
     @Autowired
     private UserRepository userRepository;
     @Autowired
@@ -232,6 +236,25 @@ class FrontDeskServiceTest {
         assertNull(result.getPointsEarned());
         assertEquals(BookingStatus.CHECKED_OUT, booking.getStatus());
         assertEquals(RoomStatus.DIRTY, statusOf("103"));
+    }
+
+    @Test
+    void guestStaysCheckedInIfTheBillCannotBeGenerated() {
+        Booking booking = stay(today.minusDays(1), today, "103");
+        var payment = booking.getPayment();
+        booking.setPayment(null);
+        paymentRepository.delete(payment);
+        paymentRepository.flush();
+
+        // The front desk still opens
+        assertEquals(List.of(booking.getId()),
+                ids(frontDeskService.arrivalsAndDepartures(hotel.getId(), today).getDepartures()));
+        assertNull(details(booking).getBill());
+        assertFalse(details(booking).isCheckOutAllowed());
+        assertEquals(details(booking).getBillProblem(), assertThrows(BillGenerationException.class,
+                () -> frontDeskService.checkOut(hotel.getId(), booking.getId(), staffUserId)).getMessage());
+        assertEquals(BookingStatus.CHECKED_IN, booking.getStatus());
+        assertEquals(RoomStatus.OCCUPIED, statusOf("103"));
     }
 
     @Test

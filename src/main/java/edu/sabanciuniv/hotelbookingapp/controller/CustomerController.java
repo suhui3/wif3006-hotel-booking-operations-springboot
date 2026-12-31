@@ -1,9 +1,11 @@
 package edu.sabanciuniv.hotelbookingapp.controller;
 
 import edu.sabanciuniv.hotelbookingapp.model.dto.BookingDTO;
-import edu.sabanciuniv.hotelbookingapp.model.dto.CancellationDTO;
-import edu.sabanciuniv.hotelbookingapp.model.enums.BookingStatus;
+import edu.sabanciuniv.hotelbookingapp.model.dto.ReviewSubmissionDTO;
+import edu.sabanciuniv.hotelbookingapp.model.dto.ServiceRequestSubmissionDTO;
 import edu.sabanciuniv.hotelbookingapp.service.BookingService;
+import edu.sabanciuniv.hotelbookingapp.service.ReviewService;
+import edu.sabanciuniv.hotelbookingapp.service.ServiceRequestService;
 import edu.sabanciuniv.hotelbookingapp.service.UserService;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
@@ -34,6 +36,8 @@ public class CustomerController {
 
     private final UserService userService;
     private final BookingService bookingService;
+    private final ReviewService reviewService;
+    private final ServiceRequestService serviceRequestService;
 
     @GetMapping("/dashboard")
     public String dashboard() {
@@ -69,6 +73,12 @@ public class CustomerController {
             LocalDate checkoutDate = bookingDTO.getCheckoutDate();
             long durationDays = ChronoUnit.DAYS.between(checkinDate, checkoutDate);
             model.addAttribute("days", durationDays);
+            model.addAttribute("reviewEligibility",
+                    reviewService.getReviewEligibility(id, customerId));
+            model.addAttribute("reviewSubmissionDTO", new ReviewSubmissionDTO());
+            model.addAttribute("serviceRequestSubmissionDTO", new ServiceRequestSubmissionDTO());
+            model.addAttribute("serviceRequests",
+                    serviceRequestService.findByBookingForCustomer(id, customerId));
 
             return "customer/bookings-details";
         } catch (EntityNotFoundException e) {
@@ -92,63 +102,30 @@ public class CustomerController {
             return "customer/cancel-booking";
         } catch (IllegalStateException e) {
             redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
-            return redirectToBookingDetails(id);
+            return BOOKING_PAGE;
         } catch (EntityNotFoundException e) {
             return redirectToBookings(id, redirectAttributes);
         }
     }
 
     @PostMapping("/bookings/{id}/cancel")
-    public String cancelBooking(
-        @PathVariable Long id,
-        @RequestParam(required = false) BigDecimal expectedRefund,
-        RedirectAttributes redirectAttributes
-    ){
-        Long actorUserId = getCurrentUserId();
+    public String cancelBooking(@PathVariable Long id, @RequestParam BigDecimal expectedRefund, RedirectAttributes redirectAttributes) {
         try {
-            if (expectedRefund != null) {
-                CancellationDTO preview = bookingService.previewCancellation(id, actorUserId);
-                BigDecimal currentRefund = preview.refundAmount() != null ? preview.refundAmount() : BigDecimal.ZERO;
-                if (currentRefund.compareTo(expectedRefund) != 0) {
-                    redirectAttributes.addFlashAttribute(
-                            "errorMessage",
-                            "The refund has changed since you opened the page. Check it and confirm again."
-                    );
-                    return redirectToBookingDetails(id);
-                }
-            }
-
-            BookingDTO booking = bookingService.changeStatus(id, BookingStatus.CANCELLED, actorUserId);
-            BigDecimal refundAmount = booking.getRefundAmount();
-            boolean hasRefund = refundAmount != null && refundAmount.signum() > 0;
-            redirectAttributes.addFlashAttribute(
-                    "successMessage",
-                    "Your booking is cancelled. " + (hasRefund ? "The refund is recorded." : "No refund applies.")
-            );
-            return redirectToBookingDetails(id);
+            BookingDTO booking = bookingService.cancelBooking(id, getCurrentUserId(), expectedRefund);
+            redirectAttributes.addFlashAttribute("successMessage", "Your booking is cancelled. "
+                    + (booking.getRefundAmount().signum() > 0 ? "The refund is recorded." : "No refund applies."));
         } catch (IllegalStateException e) {
             redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
-            return redirectToBookingDetails(id);
         } catch (EntityNotFoundException e) {
             return redirectToBookings(id, redirectAttributes);
         } catch (OptimisticLockingFailureException e) {
-            redirectAttributes.addFlashAttribute(
-                    "errorMessage",
-                    "Someone else has just changed this booking. Check it and try again."
-            );
-            return redirectToBookingDetails(id);
+            redirectAttributes.addFlashAttribute("errorMessage", "Someone else has just changed this booking. Check it and try again.");
         } catch (Exception e) {
+            // E5.1: everything is rolled back
             log.error("Booking ID {} could not be cancelled", id, e);
-            redirectAttributes.addFlashAttribute(
-                    "errorMessage",
-                    "The booking could not be cancelled, so nothing has changed. Please try again."
-            );
-            return redirectToBookingDetails(id);
+            redirectAttributes.addFlashAttribute("errorMessage", "The booking could not be cancelled, so nothing has changed. Please try again.");
         }
-    }
-
-    private String redirectToBookingDetails(Long bookingId) {
-        return "redirect:/customer/bookings/" + bookingId;
+        return BOOKING_PAGE;
     }
 
     private String redirectToBookings(Long bookingId, RedirectAttributes redirectAttributes) {
@@ -156,7 +133,6 @@ public class CustomerController {
         redirectAttributes.addFlashAttribute("errorMessage", "Booking not found.");
         return "redirect:/customer/bookings";
     }
-    
 
     private Long getCurrentUserId() {
         String username = SecurityContextHolder.getContext().getAuthentication().getName();

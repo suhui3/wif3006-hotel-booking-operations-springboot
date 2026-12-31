@@ -9,21 +9,18 @@ import edu.sabanciuniv.hotelbookingapp.model.dto.AddressDTO;
 import edu.sabanciuniv.hotelbookingapp.model.dto.BookingDTO;
 import edu.sabanciuniv.hotelbookingapp.model.dto.BookingInitiationDTO;
 import edu.sabanciuniv.hotelbookingapp.model.dto.CancellationDTO;
-import edu.sabanciuniv.hotelbookingapp.model.dto.PaymentDTO;
 import edu.sabanciuniv.hotelbookingapp.model.dto.PaymentDetailsDTO;
 import edu.sabanciuniv.hotelbookingapp.model.dto.PaymentResult;
 import edu.sabanciuniv.hotelbookingapp.model.dto.RoomSelectionDTO;
 import edu.sabanciuniv.hotelbookingapp.model.dto.StayQuoteDTO;
 import edu.sabanciuniv.hotelbookingapp.model.enums.BookingStatus;
 import edu.sabanciuniv.hotelbookingapp.model.enums.BookingStatusTrigger;
-import edu.sabanciuniv.hotelbookingapp.model.enums.PaymentStatus;
 import edu.sabanciuniv.hotelbookingapp.repository.BookingRepository;
 import edu.sabanciuniv.hotelbookingapp.service.*;
 import jakarta.persistence.EntityNotFoundException;
 import org.springframework.transaction.annotation.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 
@@ -32,7 +29,6 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Optional;
 import java.util.stream.Collectors;
 
 @Service
@@ -49,6 +45,7 @@ public class BookingServiceImpl implements BookingService {
     private final LoyaltyService loyaltyService;
     private final StaffService staffService;
     private final ApplicationEventPublisher eventPublisher;
+
     private final BookingStatusRules statusRules = new BookingStatusRules();
     private final RefundPolicy refundPolicy = new RefundPolicy();
 
@@ -174,6 +171,8 @@ public class BookingServiceImpl implements BookingService {
                 .collect(Collectors.toList());
 
         User customerUser = booking.getCustomer().getUser();
+        // Without a payment record the price is null, so that the pages still open. The bill reports it as an error.
+        Payment payment = booking.getPayment();
 
         return BookingDTO.builder()
                 .id(booking.getId())
@@ -184,15 +183,15 @@ public class BookingServiceImpl implements BookingService {
                 .checkinDate(booking.getCheckinDate())
                 .checkoutDate(booking.getCheckoutDate())
                 .roomSelections(roomSelections)
-                .totalPrice(booking.getPayment().getTotalPrice())
-                .discountAmount(booking.getPayment().getDiscountAmount())
-                .refundAmount(booking.getPayment().getRefundAmount())
+                .totalPrice(payment == null ? null : payment.getTotalPrice())
+                .discountAmount(payment == null ? null : payment.getDiscountAmount())
+                .refundAmount(payment == null ? null : payment.getRefundAmount())
                 .hotelName(booking.getHotel().getName())
                 .hotelAddress(addressDto)
                 .customerName(customerUser.getName() + " " + customerUser.getLastName())
                 .customerEmail(customerUser.getUsername())
-                .paymentStatus(booking.getPayment().getPaymentStatus())
-                .paymentMethod(booking.getPayment().getPaymentMethod())
+                .paymentStatus(payment == null ? null : payment.getPaymentStatus())
+                .paymentMethod(payment == null ? null : payment.getPaymentMethod())
                 .status(booking.getStatus())
                 .checkedInAt(booking.getCheckedInAt())
                 .checkedOutAt(booking.getCheckedOutAt())
@@ -232,9 +231,9 @@ public class BookingServiceImpl implements BookingService {
         }
         Booking booking = findBooking(bookingId);
         BookingStatusTrigger trigger = findTrigger(booking, actorUserId);
-        //if (newStatus == BookingStatus.CANCELLED) {
-        //    return cancel(booking, trigger);
-        //}
+        if (newStatus == BookingStatus.CANCELLED) {
+            return cancel(booking, trigger);
+        }
         return mapBookingModelToBookingDto(applyStatus(booking, newStatus, trigger));
     }
 
@@ -244,22 +243,10 @@ public class BookingServiceImpl implements BookingService {
         Booking booking = findBooking(bookingId);
         BookingStatusTrigger trigger = findTrigger(booking, actorUserId);
         requireAllowed(booking, BookingStatus.CANCELLED, trigger);
-
-        BookingDTO bookingDTO = mapBookingModelToBookingDto(booking);
-        BigDecimal previewRefund = BigDecimal.ZERO;
-        Optional<PaymentDTO> paymentOpt = paymentService.findPaymentByBookingId(booking.getId());
-        if (paymentOpt.isPresent() && paymentOpt.get().getPaymentStatus() == PaymentStatus.COMPLETED) {
-            previewRefund = refundPolicy.refundFor(paymentOpt.get().getTotalPrice(), trigger, booking.getCheckinDate(), LocalDate.now());
-        }
-
-        return new CancellationDTO(
-                bookingDTO,
-                previewRefund,
-                refundPolicy.lastFreeDay(booking.getCheckinDate())
-        );
+        return new CancellationDTO(mapBookingModelToBookingDto(booking), findRefund(booking, trigger),
+                refundPolicy.lastFreeDay(booking.getCheckinDate()));
     }
 
-    /** 
     @Override
     @Transactional
     public BookingDTO cancelBooking(Long bookingId, Long actorUserId, BigDecimal expectedRefund) {
@@ -275,16 +262,14 @@ public class BookingServiceImpl implements BookingService {
     private BookingDTO cancel(Booking booking, BookingStatusTrigger trigger) {
         BigDecimal refund = findRefund(booking, trigger);
         applyStatus(booking, BookingStatus.CANCELLED, trigger);
-        if (refund.signum() > 0) {
-            paymentService.refund(booking.getPayment(), refund);
-            loyaltyService.returnPoints(booking.getId());
-        }
+        // BookingCancelledListener records the refund and returns the points before this call ends
+        eventPublisher.publishEvent(new BookingCancelledEvent(booking.getId(), refund));
         return mapBookingModelToBookingDto(booking);
     }
 
     private BigDecimal findRefund(Booking booking, BookingStatusTrigger trigger) {
         return refundPolicy.refundFor(booking.getPayment().getTotalPrice(), trigger, booking.getCheckinDate(), LocalDate.now());
-    }*/
+    }
 
     @Override
     @Transactional
@@ -323,14 +308,7 @@ public class BookingServiceImpl implements BookingService {
         booking.setLastStatusTrigger(trigger);
         booking.setStatusChangedAt(now);
         // Flush now, so that a change made by someone else is found here and not after the caller has continued
-        Booking savedBooking = bookingRepository.saveAndFlush(booking);
-        BookingDTO bookingDTO = mapBookingModelToBookingDto(savedBooking);
-
-        if(newStatus == BookingStatus.CANCELLED){
-            eventPublisher.publishEvent(new BookingCancelledEvent(bookingDTO, trigger));
-        }
-        
-        return savedBooking;
+        return bookingRepository.saveAndFlush(booking);
     }
 
     private void requireAllowed(Booking booking, BookingStatus newStatus, BookingStatusTrigger trigger) {
@@ -366,5 +344,4 @@ public class BookingServiceImpl implements BookingService {
                 .map(this::mapBookingModelToBookingDto)
                 .collect(Collectors.toList());
     }
-
 }

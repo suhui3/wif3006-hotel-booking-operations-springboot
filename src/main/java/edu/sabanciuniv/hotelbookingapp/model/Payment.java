@@ -11,7 +11,6 @@ import org.hibernate.annotations.CreationTimestamp;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.Objects;
-import java.util.UUID;
 
 @Entity
 @Getter
@@ -65,11 +64,6 @@ public class Payment {
     @Column(nullable = false)
     private Currency currency;
 
-    @PrePersist
-    protected void onCreate() {
-        this.transactionId = UUID.randomUUID().toString();
-    }
-
     @Override
     public String toString() {
         return "Payment{" +
@@ -78,8 +72,6 @@ public class Payment {
                 ", paymentDate=" + paymentDate +
                 ", booking=" + booking +
                 ", totalPrice=" + totalPrice +
-                ", refundAmount=" + refundAmount +
-                ", refundedAt=" + refundedAt +
                 ", paymentStatus=" + paymentStatus +
                 ", paymentMethod=" + paymentMethod +
                 ", currency=" + currency +

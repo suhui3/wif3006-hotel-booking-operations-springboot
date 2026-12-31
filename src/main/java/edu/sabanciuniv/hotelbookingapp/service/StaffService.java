@@ -11,4 +11,12 @@ public interface StaffService {
      */
     Long findHotelIdByUserId(Long userId);
 
+    /**
+     * The id of the staff record, for example to save who handled a service request (UC-24).
+     *
+     * @param userId the id of the user account
+     * @throws jakarta.persistence.EntityNotFoundException if the user is not assigned to a hotel as staff
+     */
+    Long findStaffIdByUserId(Long userId);
+
 }

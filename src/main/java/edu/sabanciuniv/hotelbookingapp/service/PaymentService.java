@@ -36,6 +36,4 @@ public interface PaymentService {
     Payment savePayment(BookingInitiationDTO bookingInitiationDTO, Booking booking);
 
     Optional<PaymentDTO> findPaymentByBookingId(Long bookingId);
-
-    PaymentDTO saveRefund(Long bookingId, BigDecimal refundAmount);
 }

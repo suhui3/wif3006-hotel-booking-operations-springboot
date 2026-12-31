@@ -4,6 +4,7 @@ import edu.sabanciuniv.hotelbookingapp.model.Hotel;
 import edu.sabanciuniv.hotelbookingapp.model.Room;
 import edu.sabanciuniv.hotelbookingapp.model.dto.AddressDTO;
 import edu.sabanciuniv.hotelbookingapp.model.dto.HotelAvailabilityDTO;
+import edu.sabanciuniv.hotelbookingapp.model.dto.HotelSearchCriteria;
 import edu.sabanciuniv.hotelbookingapp.model.dto.RoomSelectionDTO;
 import edu.sabanciuniv.hotelbookingapp.model.dto.RoomTypeAvailabilityDTO;
 import edu.sabanciuniv.hotelbookingapp.model.dto.StayQuoteDTO;
@@ -39,6 +40,14 @@ public class HotelSearchServiceImpl implements HotelSearchService {
     @Override
     public List<HotelAvailabilityDTO> findAvailableHotelsByCityAndDate(
             String city, LocalDate checkinDate, LocalDate checkoutDate, boolean recommended) {
+        return findAvailableHotelsByCityAndDate(
+                city, checkinDate, checkoutDate, recommended, null);
+    }
+
+    @Override
+    public List<HotelAvailabilityDTO> findAvailableHotelsByCityAndDate(
+            String city, LocalDate checkinDate, LocalDate checkoutDate,
+            boolean recommended, HotelSearchCriteria criteria) {
         validateCheckinAndCheckoutDates(checkinDate, checkoutDate);
 
         log.info("Attempting to find hotels in {} with available rooms from {} to {}", city, checkinDate, checkoutDate);
@@ -49,12 +58,52 @@ public class HotelSearchServiceImpl implements HotelSearchService {
                 .collect(Collectors.toList());
 
         hotelRankingService.enrichWithReviewData(hotels);
-        if (recommended) {
-            hotelRankingService.rankRecommended(hotels);
+        applyCriteria(hotels, criteria);
+        if (recommended || "recommended".equalsIgnoreCase(criteriaSort(criteria))) {
+            if (!hotelRankingService.hasValidConfiguration()) {
+                log.warn("Recommended ranking settings are invalid; keeping the existing search order");
+            } else {
+                hotelRankingService.rankRecommended(hotels);
+            }
+            if (hotelRankingService.hasValidConfiguration()
+                    && hotels.stream().anyMatch(hotel -> hotel.getWeightedRecommendedScore() == null)) {
+                hotels.sort(Comparator.comparing(HotelAvailabilityDTO::getAverageRating,
+                        Comparator.nullsLast(Comparator.reverseOrder())));
+            }
         }
 
         log.info("Successfully found {} hotels with available rooms", hotels.size());
         return hotels;
+    }
+
+    private void applyCriteria(List<HotelAvailabilityDTO> hotels, HotelSearchCriteria criteria) {
+        if (criteria == null) {
+            return;
+        }
+        if (criteria.getMinPrice() != null) {
+            hotels.removeIf(hotel -> hotel.getStayPrice().compareTo(criteria.getMinPrice()) < 0);
+        }
+        if (criteria.getMaxPrice() != null) {
+            hotels.removeIf(hotel -> hotel.getStayPrice().compareTo(criteria.getMaxPrice()) > 0);
+        }
+        if (criteria.getMinimumRating() != null) {
+            hotels.removeIf(hotel -> hotel.getAverageRating() == null
+                    || hotel.getAverageRating() < criteria.getMinimumRating());
+        }
+
+        String sort = criteriaSort(criteria);
+        if ("price-low".equalsIgnoreCase(sort)) {
+            hotels.sort(Comparator.comparing(HotelAvailabilityDTO::getStayPrice));
+        } else if ("price-high".equalsIgnoreCase(sort)) {
+            hotels.sort(Comparator.comparing(HotelAvailabilityDTO::getStayPrice).reversed());
+        } else if ("rating".equalsIgnoreCase(sort)) {
+            hotels.sort(Comparator.comparing(HotelAvailabilityDTO::getAverageRating,
+                    Comparator.nullsLast(Comparator.reverseOrder())));
+        }
+    }
+
+    private String criteriaSort(HotelSearchCriteria criteria) {
+        return criteria == null ? null : criteria.getSort();
     }
 
     @Override
