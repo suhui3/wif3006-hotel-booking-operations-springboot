@@ -2,6 +2,7 @@ package edu.sabanciuniv.hotelbookingapp.service.impl;
 
 import edu.sabanciuniv.hotelbookingapp.domain.BookingStatusRules;
 import edu.sabanciuniv.hotelbookingapp.domain.RefundPolicy;
+import edu.sabanciuniv.hotelbookingapp.event.BookingCancelledEvent;
 import edu.sabanciuniv.hotelbookingapp.exception.PriceChangedException;
 import edu.sabanciuniv.hotelbookingapp.model.*;
 import edu.sabanciuniv.hotelbookingapp.model.dto.AddressDTO;
@@ -20,6 +21,7 @@ import jakarta.persistence.EntityNotFoundException;
 import org.springframework.transaction.annotation.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -42,6 +44,7 @@ public class BookingServiceImpl implements BookingService {
     private final HotelService hotelService;
     private final LoyaltyService loyaltyService;
     private final StaffService staffService;
+    private final ApplicationEventPublisher eventPublisher;
 
     private final BookingStatusRules statusRules = new BookingStatusRules();
     private final RefundPolicy refundPolicy = new RefundPolicy();
@@ -259,10 +262,8 @@ public class BookingServiceImpl implements BookingService {
     private BookingDTO cancel(Booking booking, BookingStatusTrigger trigger) {
         BigDecimal refund = findRefund(booking, trigger);
         applyStatus(booking, BookingStatus.CANCELLED, trigger);
-        if (refund.signum() > 0) {
-            paymentService.refund(booking.getPayment(), refund);
-            loyaltyService.returnPoints(booking.getId());
-        }
+        // BookingCancelledListener records the refund and returns the points before this call ends
+        eventPublisher.publishEvent(new BookingCancelledEvent(booking.getId(), refund));
         return mapBookingModelToBookingDto(booking);
     }
 
