@@ -67,6 +67,87 @@
                         </a>
                     </div>
                 </div>
+                <div class="card mt-3" th:if="${reviewEligibility != null}">
+                    <div class="card-header">
+                        <h3 class="mb-0">Review this stay</h3>
+                    </div>
+                    <div class="card-body">
+                        <div th:if="${reviewEligibility.alreadyReviewed}">
+                            <p class="text-success mb-2" th:text="${reviewEligibility.message}"></p>
+                            <th:block th:if="${reviewEligibility.existingReview != null}">
+                                <p class="mb-1">
+                                    <strong th:text="${reviewEligibility.existingReview.rating} + ' / 5'">5 / 5</strong>
+                                </p>
+                                <p class="mb-0" th:text="${reviewEligibility.existingReview.comment}">Review text</p>
+                            </th:block>
+                        </div>
+                        <div th:if="${reviewEligibility.eligible}">
+                            <p class="text-muted">You can submit one review within 30 days of check-out.</p>
+                            <form th:action="@{/customer/bookings/{id}/review(id=${bookingDTO.id})}"
+                                  th:object="${reviewSubmissionDTO}" method="post">
+                                <div class="mb-3">
+                                    <label for="rating" class="form-label">Rating</label>
+                                    <select id="rating" class="form-select" th:field="*{rating}" required>
+                                        <option value="">Choose a rating</option>
+                                        <option th:each="rating : ${#numbers.sequence(1, 5)}"
+                                                th:value="${rating}" th:text="${rating}"></option>
+                                    </select>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="comment" class="form-label">Review</label>
+                                    <textarea id="comment" class="form-control" th:field="*{comment}"
+                                              rows="5" maxlength="2000" required></textarea>
+                                </div>
+                                <button type="submit" class="btn btn-primary">Submit review</button>
+                            </form>
+                        </div>
+                        <p th:if="${!reviewEligibility.eligible and !reviewEligibility.alreadyReviewed}"
+                           class="text-muted mb-0" th:text="${reviewEligibility.message}"></p>
+                    </div>
+                </div>
+                <div class="card mt-3" th:if="${bookingDTO.status.name() == 'CHECKED_IN'}">
+                    <div class="card-header">
+                        <h3 class="mb-0">Request hotel service</h3>
+                    </div>
+                    <div class="card-body">
+                        <form th:action="@{/customer/bookings/{id}/service-requests(id=${bookingDTO.id})}"
+                              th:object="${serviceRequestSubmissionDTO}" method="post">
+                            <div class="mb-3">
+                                <label for="serviceRequestType" class="form-label">Request type</label>
+                                <select id="serviceRequestType" class="form-select" th:field="*{type}" required>
+                                    <option value="">Choose a request type</option>
+                                    <option th:each="type : ${T(edu.sabanciuniv.hotelbookingapp.model.enums.ServiceRequestType).values()}"
+                                            th:value="${type}" th:text="${type}"></option>
+                                </select>
+                            </div>
+                            <div class="mb-3">
+                                <label for="serviceRequestDescription" class="form-label">Details</label>
+                                <textarea id="serviceRequestDescription" class="form-control"
+                                          th:field="*{description}" rows="4" maxlength="2000" required></textarea>
+                            </div>
+                            <button type="submit" class="btn btn-primary">Submit request</button>
+                        </form>
+                    </div>
+                </div>
+                <div class="card mt-3">
+                    <div class="card-header">
+                        <h3 class="mb-0">Service requests</h3>
+                    </div>
+                    <div class="card-body">
+                        <p th:if="${#lists.isEmpty(serviceRequests)}" class="text-muted mb-0">
+                            No service requests yet.
+                        </p>
+                        <div th:each="request : ${serviceRequests}" class="border rounded p-3 mb-2">
+                            <div class="d-flex justify-content-between">
+                                <strong th:text="${request.type}">Type</strong>
+                                <span th:text="${request.status}">Status</span>
+                            </div>
+                            <p class="mb-1" th:text="${request.description}">Description</p>
+                            <p class="small text-muted mb-0"
+                               th:text="${#temporals.format(request.createdAt, 'dd MMM yyyy HH:mm')}">Date</p>
+                        </div>
+                    </div>
+                </div>
                 <div class="mt-3">
                     <a href="/customer/bookings" class="btn btn-primary">Back to Bookings</a>
                     <a th:if="${bookingDTO.status.name() == 'CONFIRMED'}" class="btn btn-outline-danger"

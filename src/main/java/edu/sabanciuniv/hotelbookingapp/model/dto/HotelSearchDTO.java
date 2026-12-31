@@ -23,4 +23,5 @@ public class HotelSearchDTO {
 
     @NotNull(message = "Check-out date cannot be empty")
     private LocalDate checkoutDate;
+
 }

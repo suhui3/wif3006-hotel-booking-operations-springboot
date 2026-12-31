@@ -3,6 +3,8 @@ package edu.sabanciuniv.hotelbookingapp.model.dto;
 import lombok.Builder;
 import lombok.Data;
 
+import java.math.BigDecimal;
+import java.util.Comparator;
 import java.util.List;
 
 @Data
@@ -23,5 +25,17 @@ public class HotelAvailabilityDTO {
     private long reviewCount;
 
     private Double weightedRecommendedScore;
+
+    /**
+     * The price UC-21 filters and sorts by: one room of the cheapest room type that is still available, for the whole
+     * stay. Null if every room type is sold out.
+     */
+    public BigDecimal getStayPrice() {
+        return roomTypes.stream()
+                .filter(roomType -> roomType.getAvailableRooms() > 0)
+                .map(RoomTypeAvailabilityDTO::getStayPrice)
+                .min(Comparator.naturalOrder())
+                .orElse(null);
+    }
 
 }

@@ -1,7 +1,11 @@
 package edu.sabanciuniv.hotelbookingapp.controller;
 
 import edu.sabanciuniv.hotelbookingapp.model.dto.BookingDTO;
+import edu.sabanciuniv.hotelbookingapp.model.dto.ReviewSubmissionDTO;
+import edu.sabanciuniv.hotelbookingapp.model.dto.ServiceRequestSubmissionDTO;
 import edu.sabanciuniv.hotelbookingapp.service.BookingService;
+import edu.sabanciuniv.hotelbookingapp.service.ReviewService;
+import edu.sabanciuniv.hotelbookingapp.service.ServiceRequestService;
 import edu.sabanciuniv.hotelbookingapp.service.UserService;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
@@ -32,6 +36,8 @@ public class CustomerController {
 
     private final UserService userService;
     private final BookingService bookingService;
+    private final ReviewService reviewService;
+    private final ServiceRequestService serviceRequestService;
 
     @GetMapping("/dashboard")
     public String dashboard() {
@@ -67,6 +73,12 @@ public class CustomerController {
             LocalDate checkoutDate = bookingDTO.getCheckoutDate();
             long durationDays = ChronoUnit.DAYS.between(checkinDate, checkoutDate);
             model.addAttribute("days", durationDays);
+            model.addAttribute("reviewEligibility",
+                    reviewService.getReviewEligibility(id, customerId));
+            model.addAttribute("reviewSubmissionDTO", new ReviewSubmissionDTO());
+            model.addAttribute("serviceRequestSubmissionDTO", new ServiceRequestSubmissionDTO());
+            model.addAttribute("serviceRequests",
+                    serviceRequestService.findByBookingForCustomer(id, customerId));
 
             return "customer/bookings-details";
         } catch (EntityNotFoundException e) {

@@ -72,4 +72,9 @@ public class HotelRankingServiceImpl implements HotelRankingService {
         hotels.sort(RankingCalculator.RECOMMENDED_ORDER);
     }
 
+    @Override
+    public boolean hasValidConfiguration() {
+        return rankingCalculator.hasValidConfiguration();
+    }
+
 }

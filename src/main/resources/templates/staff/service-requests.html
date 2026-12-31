@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{/layout/layout-main}">
+<head>
+    <title>Service Requests</title>
+</head>
+<body>
+<th:block layout:fragment="content">
+    <div class="container">
+        <h2 class="mb-3">Service requests</h2>
+        <div th:if="${successMessage}" class="alert alert-success" th:text="${successMessage}"></div>
+        <div th:if="${errorMessage}" class="alert alert-danger" th:text="${errorMessage}"></div>
+
+        <div th:if="${#lists.isEmpty(serviceRequests)}" class="alert alert-info">
+            There are no service requests for your hotel.
+        </div>
+
+        <div th:each="request : ${serviceRequests}" class="card mb-3">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <h5 th:text="${request.type}">Request type</h5>
+                    <span class="badge bg-secondary" th:text="${request.status}">PENDING</span>
+                </div>
+                <p class="mb-2">
+                    <strong th:text="${#lists.isEmpty(request.roomNumbers)} ? 'No room assigned' : 'Room ' + ${#strings.listJoin(request.roomNumbers, ', ')}">Room 101</strong>
+                    <span th:text="' - ' + ${request.guestName} + ', booking ' + ${request.confirmationNumber}">- Guest, booking</span>
+                </p>
+                <p th:text="${request.description}">Details</p>
+                <p class="small text-muted mb-3"
+                   th:text="${#temporals.format(request.createdAt, 'dd MMM yyyy HH:mm')}">Created</p>
+                <form th:action="@{/staff/service-requests/{id}/status(id=${request.id})}"
+                      method="post" th:if="${request.status.name() != 'RESOLVED'}">
+                    <div class="input-group">
+                        <select name="status" class="form-select" required>
+                            <option th:each="status : ${statuses}"
+                                    th:value="${status}"
+                                    th:text="${status}"
+                                    th:disabled="${!request.status.canChangeTo(status)}">
+                            </option>
+                        </select>
+                        <button type="submit" class="btn btn-primary">Update</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</th:block>
+</body>
+</html>

@@ -7,7 +7,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.boot.test.mock.mockito.SpyBean;
 import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
@@ -34,7 +34,8 @@ class HotelRankingPagesTest {
 
     @Autowired
     private MockMvc mockMvc;
-    @MockBean
+    // Not a mock: the demo data must still be saved, because other tests use the same database
+    @SpyBean
     private ReviewRepository reviewRepository;
 
     @Test

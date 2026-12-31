@@ -37,6 +37,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -74,10 +75,7 @@ public class FrontDeskServiceImpl implements FrontDeskService {
                 .sorted(Comparator.comparing(BookingDTO::getCheckoutDate).thenComparing(BookingDTO::getCustomerName))
                 .toList();
 
-        Map<Long, List<String>> roomNumbers = departures.isEmpty() ? Map.of()
-                : roomAssignmentRepository.findRoomsOfBookings(departures.stream().map(BookingDTO::getId).toList()).stream()
-                .collect(Collectors.groupingBy(AssignedRoomDTO::getBookingId,
-                        Collectors.mapping(AssignedRoomDTO::getRoomNumber, Collectors.toList())));
+        Map<Long, List<String>> roomNumbers = findRoomNumbers(departures.stream().map(BookingDTO::getId).toList());
 
         return FrontDeskDTO.builder()
                 .date(date)
@@ -86,6 +84,17 @@ public class FrontDeskServiceImpl implements FrontDeskService {
                         roomNumbers.getOrDefault(booking.getId(), List.of()),
                         frontDeskRules.isOverdue(booking.getCheckoutDate(), today))).toList())
                 .build();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Map<Long, List<String>> findRoomNumbers(Collection<Long> bookingIds) {
+        if (bookingIds.isEmpty()) {
+            return Map.of();
+        }
+        return roomAssignmentRepository.findRoomsOfBookings(bookingIds).stream()
+                .collect(Collectors.groupingBy(AssignedRoomDTO::getBookingId,
+                        Collectors.mapping(AssignedRoomDTO::getRoomNumber, Collectors.toList())));
     }
 
     @Override
