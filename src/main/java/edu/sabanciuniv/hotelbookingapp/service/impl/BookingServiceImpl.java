@@ -267,6 +267,9 @@ public class BookingServiceImpl implements BookingService {
     }
 
     private BigDecimal findRefund(Booking booking, BookingStatusTrigger trigger) {
+        if (booking.getPayment() == null) {
+            throw new IllegalStateException("This booking cannot be cancelled, because it has no payment record");
+        }
         return refundPolicy.refundFor(booking.getPayment().getTotalPrice(), trigger, booking.getCheckinDate(), LocalDate.now());
     }
 
