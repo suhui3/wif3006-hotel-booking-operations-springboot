@@ -54,6 +54,7 @@ public interface FrontDeskService {
      * @param staffUserId the id of the user account, not of the staff record
      * @throws jakarta.persistence.EntityNotFoundException if the booking is not at this hotel
      * @throws IllegalStateException if the guest is not checked in, or has no room
+     * @throws edu.sabanciuniv.hotelbookingapp.exception.BillGenerationException if the bill cannot be generated
      * @throws org.springframework.dao.OptimisticLockingFailureException if someone else changed the booking meanwhile
      */
     CheckOutResultDTO checkOut(Long hotelId, Long bookingId, Long staffUserId);

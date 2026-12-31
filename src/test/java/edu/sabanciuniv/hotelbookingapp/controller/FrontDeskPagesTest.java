@@ -7,6 +7,7 @@ import edu.sabanciuniv.hotelbookingapp.model.dto.RoomSlotDTO;
 import edu.sabanciuniv.hotelbookingapp.repository.BookingRepository;
 import edu.sabanciuniv.hotelbookingapp.repository.CustomerRepository;
 import edu.sabanciuniv.hotelbookingapp.repository.HotelRepository;
+import edu.sabanciuniv.hotelbookingapp.repository.PaymentRepository;
 import edu.sabanciuniv.hotelbookingapp.service.FrontDeskService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -52,6 +53,8 @@ class FrontDeskPagesTest {
     private BookingRepository bookingRepository;
     @Autowired
     private CustomerRepository customerRepository;
+    @Autowired
+    private PaymentRepository paymentRepository;
 
     private Long hotelId;
     private FrontDeskDTO lists;
@@ -175,6 +178,32 @@ class FrontDeskPagesTest {
         mockMvc.perform(get(url).with(STAFF))
                 .andExpect(content().string(containsString("Final bill")))
                 .andExpect(content().string(not(containsString("Nights stayed"))));
+    }
+
+    @Test
+    void staffSeesAnErrorIfTheBillCannotBeGenerated() throws Exception {
+        String url = bookingUrl("Priya Nair");
+        var booking = bookingRepository.findById(bookingId("Priya Nair")).orElseThrow();
+        var payment = booking.getPayment();
+        booking.setPayment(null);
+        paymentRepository.delete(payment);
+        paymentRepository.flush();
+
+        mockMvc.perform(get("/staff/front-desk").with(STAFF))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Priya Nair")));
+        mockMvc.perform(get(url).with(STAFF))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("The bill could not be generated")))
+                .andExpect(content().string(containsString("stays checked in")))
+                .andExpect(content().string(not(containsString("/check-out\""))));
+
+        // Sent from a page that was opened earlier
+        mockMvc.perform(post(url + "/check-out").with(STAFF))
+                .andExpect(redirectedUrl(url))
+                .andExpect(flash().attribute("errorMessage", containsString("The bill could not be generated")));
+        mockMvc.perform(get(url).with(STAFF)).andExpect(content().string(containsString("CHECKED_IN")));
+        mockMvc.perform(get("/staff/rooms").with(STAFF)).andExpect(content().string(containsString("Dirty: 0")));
     }
 
     @Test

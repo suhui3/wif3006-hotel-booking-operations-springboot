@@ -3,6 +3,7 @@ package edu.sabanciuniv.hotelbookingapp.service.impl;
 import edu.sabanciuniv.hotelbookingapp.domain.BookingStatusRules;
 import edu.sabanciuniv.hotelbookingapp.domain.FrontDeskRules;
 import edu.sabanciuniv.hotelbookingapp.domain.RoomStatusRules;
+import edu.sabanciuniv.hotelbookingapp.exception.BillGenerationException;
 import edu.sabanciuniv.hotelbookingapp.model.Booking;
 import edu.sabanciuniv.hotelbookingapp.model.RoomAssignment;
 import edu.sabanciuniv.hotelbookingapp.model.RoomUnit;
@@ -125,9 +126,21 @@ public class FrontDeskServiceImpl implements FrontDeskService {
             result.setNightsStayed(nightsStayed(booking, booking.getCheckedOutAt().toLocalDate()));
         }
         if (booking.getStatus() == BookingStatus.CHECKED_IN || booking.getStatus() == BookingStatus.CHECKED_OUT) {
-            result.setBill(billService.generateBillForHotel(bookingId, hotelId));
+            addBill(result, hotelId);
         }
         return result;
+    }
+
+    // E3.1: without a bill the booking is still shown, but the guest cannot be checked out
+    private void addBill(StaffBookingDTO result, Long hotelId) {
+        Long bookingId = result.getBooking().getId();
+        try {
+            result.setBill(billService.generateBillForHotel(bookingId, hotelId));
+        } catch (BillGenerationException e) {
+            log.error("The bill of booking ID {} could not be generated: {}", bookingId, e.getMessage());
+            result.setBillProblem(e.getMessage());
+            result.setCheckOutAllowed(false);
+        }
     }
 
     @Override
@@ -176,6 +189,8 @@ public class FrontDeskServiceImpl implements FrontDeskService {
         if (rooms.isEmpty()) {
             throw new IllegalStateException("No room is assigned to this booking");
         }
+        // E3.1: throws BillGenerationException if there is no bill, so the booking stays checked in
+        billService.generateBillForHotel(bookingId, hotelId);
 
         BookingDTO booking = bookingService.changeStatus(bookingId, BookingStatus.CHECKED_OUT, staffUserId);
         rooms.forEach(room -> roomUnitService.updateHousekeepingStatus(room.getUnitId(), HousekeepingStatus.DIRTY));
