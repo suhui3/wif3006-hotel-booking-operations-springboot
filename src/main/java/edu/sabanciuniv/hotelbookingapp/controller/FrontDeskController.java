@@ -1,5 +1,6 @@
 package edu.sabanciuniv.hotelbookingapp.controller;
 
+import edu.sabanciuniv.hotelbookingapp.exception.BillGenerationException;
 import edu.sabanciuniv.hotelbookingapp.model.dto.CheckOutResultDTO;
 import edu.sabanciuniv.hotelbookingapp.service.FrontDeskService;
 import edu.sabanciuniv.hotelbookingapp.service.StaffService;
@@ -109,7 +110,7 @@ public class FrontDeskController {
                 message += " Loyalty points earned: " + result.getPointsEarned() + ".";
             }
             redirectAttributes.addFlashAttribute("message", message);
-        } catch (IllegalStateException e) {
+        } catch (IllegalStateException | BillGenerationException e) {
             log.warn("Booking ID {} was not checked out: {}", bookingId, e.getMessage());
             redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
         } catch (EntityNotFoundException e) {
