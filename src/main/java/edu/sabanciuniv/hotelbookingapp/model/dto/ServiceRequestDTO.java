@@ -8,6 +8,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Data
 @Builder
@@ -23,4 +24,9 @@ public class ServiceRequestDTO {
     private Long handledByStaffId;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
+
+    // Only in the staff queue, so that staff know where to go
+    private String guestName;
+    private String confirmationNumber;
+    private List<String> roomNumbers;
 }

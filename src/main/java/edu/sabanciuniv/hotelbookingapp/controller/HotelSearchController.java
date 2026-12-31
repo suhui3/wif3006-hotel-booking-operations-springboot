@@ -4,7 +4,7 @@ import edu.sabanciuniv.hotelbookingapp.model.dto.HotelAvailabilityDTO;
 import edu.sabanciuniv.hotelbookingapp.model.dto.HotelSearchCriteria;
 import edu.sabanciuniv.hotelbookingapp.model.dto.HotelSearchDTO;
 import edu.sabanciuniv.hotelbookingapp.model.dto.HotelReviewSummaryDTO;
-import edu.sabanciuniv.hotelbookingapp.model.dto.ReviewDTO;
+import edu.sabanciuniv.hotelbookingapp.model.dto.ReviewPageDTO;
 import edu.sabanciuniv.hotelbookingapp.service.HotelSearchService;
 import edu.sabanciuniv.hotelbookingapp.service.ReviewService;
 import jakarta.persistence.EntityNotFoundException;
@@ -28,6 +28,8 @@ import java.util.Locale;
 @RequiredArgsConstructor
 @Slf4j
 public class HotelSearchController {
+
+    private static final List<String> SORT_OPTIONS = List.of("price-low", "price-high", "rating", "recommended");
 
     private final HotelSearchService hotelSearchService;
     private final ReviewService reviewService;
@@ -59,46 +61,31 @@ public class HotelSearchController {
             @RequestParam String city,
             @RequestParam String checkinDate,
             @RequestParam String checkoutDate,
-            @RequestParam(required = false) String sort,
-            @RequestParam(required = false) BigDecimal maxPrice,
-            @RequestParam(required = false) Double minimumRating,
+            @ModelAttribute("criteria") HotelSearchCriteria criteria,
+            BindingResult criteriaErrors,
             Model model,
             RedirectAttributes redirectAttributes) {
         try {
             LocalDate parsedCheckinDate = LocalDate.parse(checkinDate);
             LocalDate parsedCheckoutDate = LocalDate.parse(checkoutDate);
-
             validateCheckinAndCheckoutDates(parsedCheckinDate, parsedCheckoutDate);
-            validateSearchCriteria(maxPrice, minimumRating, sort);
 
-            log.info("Searching hotels for city {} between dates {} and {}", city, checkinDate, checkoutDate);
-            boolean useRecommendedRanking = "recommended".equalsIgnoreCase(sort);
-            HotelSearchCriteria criteria = HotelSearchCriteria.builder()
-                    .maxPrice(maxPrice)
-                    .minimumRating(minimumRating)
-                    .sort(sort)
-                    .build();
-            List<HotelAvailabilityDTO> hotels = hotelSearchService.findAvailableHotelsByCityAndDate(
-                    city, parsedCheckinDate, parsedCheckoutDate, useRecommendedRanking, criteria);
-
-            if (hotels.isEmpty()) {
-                model.addAttribute("noHotelsFound", true);
-            }
-
-            long durationDays = ChronoUnit.DAYS.between(parsedCheckinDate, parsedCheckoutDate);
-
-            model.addAttribute("hotels", hotels);
             model.addAttribute("city", city);
-            model.addAttribute("days", durationDays);
+            model.addAttribute("days", ChronoUnit.DAYS.between(parsedCheckinDate, parsedCheckoutDate));
             model.addAttribute("checkinDate", checkinDate);
             model.addAttribute("checkoutDate", checkoutDate);
-            model.addAttribute("sort", sort);
-            model.addAttribute("maxPrice", maxPrice);
-            model.addAttribute("minimumRating", minimumRating);
-            model.addAttribute("recommendedUnavailable",
-                    useRecommendedRanking && hotels.stream()
-                            .anyMatch(hotel -> hotel.getWeightedRecommendedScore() == null));
 
+            // The form sends an empty value for the default order
+            criteria.setSort(criteria.getSort() == null || criteria.getSort().isBlank()
+                    ? null : criteria.getSort().toLowerCase(Locale.ROOT));
+            String problem = criteriaErrors.hasErrors()
+                    ? "Enter the prices and the rating as numbers." : findCriteriaProblem(criteria);
+            if (problem != null) {
+                // E6.1: the page keeps the search, so that the customer can correct the filters
+                model.addAttribute("errorMessage", problem);
+                return "hotelsearch/search-results";
+            }
+            addHotels(city, parsedCheckinDate, parsedCheckoutDate, criteria, model);
         } catch (DateTimeParseException e) {
             log.error("Invalid date format provided for URL search", e);
             redirectAttributes.addFlashAttribute("errorMessage", "Invalid date format. Please use the search form.");
@@ -107,17 +94,32 @@ public class HotelSearchController {
             log.error("Invalid arguments provided for URL search", e);
             redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
             return "redirect:/search";
-        } catch (Exception e) {
-            log.error("An error occurred while searching for hotels", e);
-            redirectAttributes.addFlashAttribute("errorMessage", "An unexpected error occurred. Please try again later.");
-            return "redirect:/search";
         }
 
         return "hotelsearch/search-results";
     }
 
+    private void addHotels(String city, LocalDate checkinDate, LocalDate checkoutDate, HotelSearchCriteria criteria, Model model) {
+        log.info("Searching hotels for city {} between dates {} and {}", city, checkinDate, checkoutDate);
+        boolean useRecommendedRanking = "recommended".equals(criteria.getSort());
+        try {
+            List<HotelAvailabilityDTO> hotels = hotelSearchService.findAvailableHotelsByCityAndDate(
+                    city, checkinDate, checkoutDate, useRecommendedRanking, criteria);
+            model.addAttribute("hotels", hotels);
+            model.addAttribute("noHotelsFound", hotels.isEmpty());
+            model.addAttribute("recommendedUnavailable",
+                    useRecommendedRanking && hotels.stream()
+                            .anyMatch(hotel -> hotel.getWeightedRecommendedScore() == null));
+        } catch (RuntimeException e) {
+            // E2.1 and E6.2: the page keeps the search, so that the customer can try again
+            log.error("An error occurred while searching for hotels", e);
+            model.addAttribute("errorMessage", "The hotels could not be loaded. Please try again.");
+        }
+    }
+
     @GetMapping("/hotel-details/{id}")
-    public String showHotelDetails(@PathVariable Long id, @RequestParam String checkinDate, @RequestParam String checkoutDate, Model model, RedirectAttributes redirectAttributes) {
+    public String showHotelDetails(@PathVariable Long id, @RequestParam String checkinDate, @RequestParam String checkoutDate,
+                                   @RequestParam(defaultValue = "1") int reviewPage, Model model, RedirectAttributes redirectAttributes) {
         try {
             LocalDate parsedCheckinDate = LocalDate.parse(checkinDate);
             LocalDate parsedCheckoutDate = LocalDate.parse(checkoutDate);
@@ -133,7 +135,7 @@ public class HotelSearchController {
             model.addAttribute("checkinDate", checkinDate);
             model.addAttribute("checkoutDate", checkoutDate);
             model.addAttribute("reviewLoadFailed", false);
-            loadReviews(id, model);
+            loadReviews(id, reviewPage, model);
 
             return "hotelsearch/hotel-details";
 
@@ -157,19 +159,16 @@ public class HotelSearchController {
         }
     }
 
-    private void loadReviews(Long hotelId, Model model) {
+    private void loadReviews(Long hotelId, int page, Model model) {
         try {
             HotelReviewSummaryDTO reviewSummary = reviewService.getHotelReviewSummary(hotelId);
-            List<ReviewDTO> reviews = reviewService.getHotelReviews(hotelId);
+            ReviewPageDTO reviewPage = reviewService.getHotelReviews(hotelId, page);
             model.addAttribute("reviewSummary", reviewSummary);
-            model.addAttribute("reviews", reviews);
+            model.addAttribute("reviewPage", reviewPage);
         } catch (RuntimeException e) {
             log.error("Could not load reviews for hotel {}; showing hotel details without reviews", hotelId, e);
-            model.addAttribute("reviewSummary", HotelReviewSummaryDTO.builder()
-                    .averageRating(0.0)
-                    .reviewCount(0)
-                    .build());
-            model.addAttribute("reviews", List.of());
+            model.addAttribute("reviewSummary", new HotelReviewSummaryDTO());
+            model.addAttribute("reviewPage", new ReviewPageDTO(List.of(), 1, 0));
             model.addAttribute("reviewLoadFailed", true);
         }
     }
@@ -183,17 +182,27 @@ public class HotelSearchController {
         }
     }
 
-    private void validateSearchCriteria(BigDecimal maxPrice, Double minimumRating, String sort) {
+    // The message for the customer, or null if the filters are valid
+    private String findCriteriaProblem(HotelSearchCriteria criteria) {
+        BigDecimal minPrice = criteria.getMinPrice();
+        BigDecimal maxPrice = criteria.getMaxPrice();
+        Double minimumRating = criteria.getMinimumRating();
+        if (minPrice != null && minPrice.signum() < 0) {
+            return "The minimum price cannot be negative.";
+        }
         if (maxPrice != null && maxPrice.signum() <= 0) {
-            throw new IllegalArgumentException("Maximum price must be greater than 0.");
+            return "The maximum price must be greater than 0.";
         }
-        if (minimumRating != null && (minimumRating < 1 || minimumRating > 5)) {
-            throw new IllegalArgumentException("Minimum rating must be between 1 and 5.");
+        if (minPrice != null && maxPrice != null && minPrice.compareTo(maxPrice) > 0) {
+            return "The minimum price cannot be higher than the maximum price.";
         }
-        if (sort != null && !List.of(
-                "price-low", "price-high", "rating", "recommended").contains(sort.toLowerCase(Locale.ROOT))) {
-            throw new IllegalArgumentException("The selected sort option is invalid.");
+        if (minimumRating != null && !(minimumRating >= 1 && minimumRating <= 5)) {
+            return "The minimum rating must be between 1 and 5.";
         }
+        if (criteria.getSort() != null && !SORT_OPTIONS.contains(criteria.getSort())) {
+            return "The selected sort option is invalid.";
+        }
+        return null;
     }
 
 }

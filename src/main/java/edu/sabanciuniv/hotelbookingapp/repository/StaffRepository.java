@@ -15,4 +15,5 @@ public interface StaffRepository extends JpaRepository<Staff, Long> {
     Optional<Long> findHotelIdByUserId(@Param("userId") Long userId);
 
     Optional<Staff> findByUserId(Long userId);
+
 }

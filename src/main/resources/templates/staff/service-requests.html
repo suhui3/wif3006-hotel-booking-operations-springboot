@@ -22,12 +22,15 @@
                     <h5 th:text="${request.type}">Request type</h5>
                     <span class="badge bg-secondary" th:text="${request.status}">PENDING</span>
                 </div>
+                <p class="mb-2">
+                    <strong th:text="${#lists.isEmpty(request.roomNumbers)} ? 'No room assigned' : 'Room ' + ${#strings.listJoin(request.roomNumbers, ', ')}">Room 101</strong>
+                    <span th:text="' - ' + ${request.guestName} + ', booking ' + ${request.confirmationNumber}">- Guest, booking</span>
+                </p>
                 <p th:text="${request.description}">Details</p>
                 <p class="small text-muted mb-3"
                    th:text="${#temporals.format(request.createdAt, 'dd MMM yyyy HH:mm')}">Created</p>
                 <form th:action="@{/staff/service-requests/{id}/status(id=${request.id})}"
                       method="post" th:if="${request.status.name() != 'RESOLVED'}">
-                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
                     <div class="input-group">
                         <select name="status" class="form-select" required>
                             <option th:each="status : ${statuses}"

@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Pageable;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
@@ -99,7 +100,7 @@ class ReviewRepositoryTest {
 
     @Test
     void returnsNoReviewsForAHotelWithNoReviewRecords() {
-        List<Review> reviews = reviewRepository.findByHotelIdOrderByCreatedAtDesc(
+        List<Long> reviews = reviewIdsOf(
                 bookingRepository.findAll().stream()
                         .map(Booking::getHotel)
                         .filter(hotel -> !hotel.getId().equals(booking.getHotel().getId()))
@@ -122,6 +123,8 @@ class ReviewRepositoryTest {
 
         assertEquals(1L, aggregate.getReviewCount());
         assertEquals(4.0, aggregate.getAverageRating());
+        // The hotel page and the search results show the same numbers
+        assertEquals(aggregate, reviewRepository.findHotelReviewAggregate(booking.getHotel().getId()).orElseThrow());
     }
 
     private Long saveReviewFrom(Booking booking, LocalDateTime createdAt) {
@@ -139,7 +142,7 @@ class ReviewRepositoryTest {
     }
 
     private List<Long> reviewIdsOf(Long hotelId) {
-        return reviewRepository.findByHotelIdOrderByCreatedAtDesc(hotelId).stream().map(Review::getId).toList();
+        return reviewRepository.findByHotelIdOrderByCreatedAtDescIdDesc(hotelId, Pageable.unpaged()).stream().map(Review::getId).toList();
     }
 
     private Review review(Booking booking, int rating, String comment) {

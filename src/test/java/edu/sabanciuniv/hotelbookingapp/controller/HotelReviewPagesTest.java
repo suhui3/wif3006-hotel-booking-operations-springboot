@@ -3,6 +3,7 @@ package edu.sabanciuniv.hotelbookingapp.controller;
 import edu.sabanciuniv.hotelbookingapp.model.dto.HotelReviewSummaryDTO;
 import edu.sabanciuniv.hotelbookingapp.model.dto.ReviewDTO;
 import edu.sabanciuniv.hotelbookingapp.model.dto.ReviewEligibilityDTO;
+import edu.sabanciuniv.hotelbookingapp.model.dto.ReviewPageDTO;
 import edu.sabanciuniv.hotelbookingapp.model.dto.ReviewSubmissionDTO;
 import edu.sabanciuniv.hotelbookingapp.repository.BookingRepository;
 import edu.sabanciuniv.hotelbookingapp.repository.CustomerRepository;
@@ -24,6 +25,7 @@ import java.util.List;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
@@ -71,14 +73,14 @@ class HotelReviewPagesTest {
                         .averageRating(4.5)
                         .reviewCount(1)
                         .build());
-        when(reviewService.getHotelReviews(org.mockito.ArgumentMatchers.anyLong()))
-                .thenReturn(List.of(ReviewDTO.builder()
+        when(reviewService.getHotelReviews(anyLong(), anyInt()))
+                .thenReturn(new ReviewPageDTO(List.of(ReviewDTO.builder()
                         .id(1L)
                         .rating(5)
                         .comment("A wonderful stay")
                         .reviewerName("Ada Lovelace")
                         .createdAt(LocalDateTime.now())
-                        .build()));
+                        .build()), 1, 1));
 
         mockMvc.perform(get(hotelPage))
                 .andExpect(status().isOk())
@@ -94,8 +96,8 @@ class HotelReviewPagesTest {
                         .averageRating(0.0)
                         .reviewCount(0)
                         .build());
-        when(reviewService.getHotelReviews(org.mockito.ArgumentMatchers.anyLong()))
-                .thenReturn(List.of());
+        when(reviewService.getHotelReviews(anyLong(), anyInt()))
+                .thenReturn(new ReviewPageDTO(List.of(), 1, 0));
 
         mockMvc.perform(get(hotelPage))
                 .andExpect(status().isOk())

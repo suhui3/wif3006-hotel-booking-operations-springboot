@@ -13,7 +13,10 @@ import java.math.BigDecimal;
 @AllArgsConstructor
 public class HotelSearchCriteria {
 
+    // For the whole stay, both included
+    private BigDecimal minPrice;
     private BigDecimal maxPrice;
+
     private Double minimumRating;
     private String sort;
 }

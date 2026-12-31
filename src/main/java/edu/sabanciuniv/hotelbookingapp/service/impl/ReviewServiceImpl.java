@@ -1,119 +1,93 @@
 package edu.sabanciuniv.hotelbookingapp.service.impl;
 
-import edu.sabanciuniv.hotelbookingapp.model.Customer;
+import edu.sabanciuniv.hotelbookingapp.domain.ReviewEligibility;
 import edu.sabanciuniv.hotelbookingapp.model.Booking;
+import edu.sabanciuniv.hotelbookingapp.model.Customer;
+import edu.sabanciuniv.hotelbookingapp.model.Hotel;
 import edu.sabanciuniv.hotelbookingapp.model.Review;
 import edu.sabanciuniv.hotelbookingapp.model.User;
+import edu.sabanciuniv.hotelbookingapp.model.dto.BookingDTO;
 import edu.sabanciuniv.hotelbookingapp.model.dto.HotelReviewSummaryDTO;
 import edu.sabanciuniv.hotelbookingapp.model.dto.ReviewDTO;
 import edu.sabanciuniv.hotelbookingapp.model.dto.ReviewEligibilityDTO;
+import edu.sabanciuniv.hotelbookingapp.model.dto.ReviewPageDTO;
 import edu.sabanciuniv.hotelbookingapp.model.dto.ReviewSubmissionDTO;
-import edu.sabanciuniv.hotelbookingapp.model.enums.BookingStatus;
-import edu.sabanciuniv.hotelbookingapp.repository.BookingRepository;
 import edu.sabanciuniv.hotelbookingapp.repository.ReviewRepository;
+import edu.sabanciuniv.hotelbookingapp.service.BookingService;
 import edu.sabanciuniv.hotelbookingapp.service.ReviewService;
+import jakarta.persistence.EntityManager;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.util.List;
 
 @Service
 @RequiredArgsConstructor
 @Slf4j
 public class ReviewServiceImpl implements ReviewService {
 
-    private final ReviewRepository reviewRepository;
-    private final BookingRepository bookingRepository;
+    private static final int REVIEWS_PER_PAGE = 5;
 
-    private static final int REVIEW_PERIOD_DAYS = 30;
+    private final ReviewRepository reviewRepository;
+    private final BookingService bookingService;
+    private final EntityManager entityManager;
+
+    private final ReviewEligibility reviewEligibility = new ReviewEligibility();
 
     @Override
     @Transactional(readOnly = true)
     public HotelReviewSummaryDTO getHotelReviewSummary(Long hotelId) {
-        List<Review> reviews = reviewRepository.findByHotelIdOrderByCreatedAtDesc(hotelId);
-        List<Review> validReviews = reviews.stream()
-                .filter(review -> {
-                    boolean valid = isValidReview(review);
-                    if (!valid) {
-                        log.warn("Ignoring invalid review {} for hotel {}", review == null ? null : review.getId(), hotelId);
-                    }
-                    return valid;
-                })
-                .toList();
-
-        double averageRating = validReviews.stream()
-                .mapToInt(Review::getRating)
-                .average()
-                .orElse(0.0);
-
-        return HotelReviewSummaryDTO.builder()
-                .averageRating(averageRating)
-                .reviewCount(validReviews.size())
-                .build();
+        return reviewRepository.findHotelReviewAggregate(hotelId)
+                .map(aggregate -> HotelReviewSummaryDTO.builder()
+                        .averageRating(aggregate.getAverageRating())
+                        .reviewCount(aggregate.getReviewCount())
+                        .build())
+                .orElseGet(HotelReviewSummaryDTO::new);
     }
 
     @Override
     @Transactional(readOnly = true)
-    public List<ReviewDTO> getHotelReviews(Long hotelId) {
-        return reviewRepository.findByHotelIdOrderByCreatedAtDesc(hotelId).stream()
-                .filter(review -> {
-                    boolean valid = isValidReview(review);
-                    if (!valid) {
-                        log.warn("Ignoring invalid review {} for hotel {}",
-                                review == null ? null : review.getId(), hotelId);
-                    }
-                    return valid;
-                })
-                .map(this::mapToDto)
-                .toList();
+    public ReviewPageDTO getHotelReviews(Long hotelId, int page) {
+        Page<Review> reviews = findPage(hotelId, Math.max(page, 1));
+        if (reviews.isEmpty() && reviews.getTotalPages() > 0) {
+            reviews = findPage(hotelId, reviews.getTotalPages());
+        }
+        return ReviewPageDTO.builder()
+                .reviews(reviews.stream()
+                        .filter(review -> {
+                            boolean valid = isValidReview(review);
+                            if (!valid) {
+                                log.warn("Ignoring invalid review {} for hotel {}", review.getId(), hotelId);
+                            }
+                            return valid;
+                        })
+                        .map(this::mapToDto)
+                        .toList())
+                .page(reviews.getNumber() + 1)
+                .totalPages(reviews.getTotalPages())
+                .build();
+    }
+
+    private Page<Review> findPage(Long hotelId, int page) {
+        return reviewRepository.findByHotelIdOrderByCreatedAtDescIdDesc(hotelId, PageRequest.of(page - 1, REVIEWS_PER_PAGE));
     }
 
     @Override
     @Transactional(readOnly = true)
     public ReviewEligibilityDTO getReviewEligibility(Long bookingId, Long customerId) {
-        Booking booking = findOwnedBooking(bookingId, customerId);
+        BookingDTO booking = bookingService.findBookingByIdAndCustomerId(bookingId, customerId);
         Review existingReview = reviewRepository.findByBookingId(bookingId).orElse(null);
-
-        if (existingReview != null) {
-            if (!isValidReview(existingReview)) {
-                log.warn("Ignoring invalid existing review {} for booking {}", existingReview.getId(), bookingId);
-                existingReview = null;
-            }
-        }
-
-        if (existingReview != null) {
-            return ReviewEligibilityDTO.builder()
-                    .eligible(false)
-                    .alreadyReviewed(true)
-                    .existingReview(mapToDto(existingReview))
-                    .message("You have already reviewed this stay.")
-                    .build();
-        }
-
-        if (booking.getStatus() != BookingStatus.CHECKED_OUT) {
-            return ReviewEligibilityDTO.builder()
-                    .eligible(false)
-                    .alreadyReviewed(false)
-                    .message("Reviews can be submitted after the booking has been checked out.")
-                    .build();
-        }
-
-        LocalDate lastEligibleDate = reviewLastEligibleDate(booking);
-        if (LocalDate.now().isAfter(lastEligibleDate)) {
-            return ReviewEligibilityDTO.builder()
-                    .eligible(false)
-                    .alreadyReviewed(false)
-                    .message("The 30-day review period for this stay has ended.")
-                    .build();
-        }
+        String problem = findProblem(booking, existingReview != null);
 
         return ReviewEligibilityDTO.builder()
-                .eligible(true)
-                .alreadyReviewed(false)
+                .eligible(problem == null)
+                .alreadyReviewed(existingReview != null)
+                .existingReview(isValidReview(existingReview) ? mapToDto(existingReview) : null)
+                .message(problem)
                 .build();
     }
 
@@ -135,49 +109,32 @@ public class ReviewServiceImpl implements ReviewService {
             throw new IllegalArgumentException("Review text cannot exceed 2000 characters.");
         }
 
-        Booking booking = findOwnedBooking(bookingId, customerId);
-        if (booking.getStatus() != BookingStatus.CHECKED_OUT) {
-            throw new IllegalStateException("Reviews can be submitted only after check-out.");
-        }
-        if (LocalDate.now().isAfter(reviewLastEligibleDate(booking))) {
-            throw new IllegalStateException("The 30-day review period for this stay has ended.");
-        }
-        if (reviewRepository.existsByBookingId(bookingId)) {
-            throw new IllegalStateException("A review has already been submitted for this booking.");
+        BookingDTO booking = bookingService.findBookingByIdAndCustomerId(bookingId, customerId);
+        String problem = findProblem(booking, reviewRepository.existsByBookingId(bookingId));
+        if (problem != null) {
+            throw new IllegalStateException(problem);
         }
 
         Review review = Review.builder()
-                .booking(booking)
-                .customer(booking.getCustomer())
-                .hotel(booking.getHotel())
+                .booking(entityManager.getReference(Booking.class, bookingId))
+                .customer(entityManager.getReference(Customer.class, booking.getCustomerId()))
+                .hotel(entityManager.getReference(Hotel.class, booking.getHotelId()))
                 .rating(submission.getRating())
                 .comment(submission.getComment().trim())
                 .build();
-        Review savedReview = reviewRepository.saveAndFlush(review);
-        return mapToDto(savedReview);
+        return mapToDto(reviewRepository.saveAndFlush(review));
     }
 
-    private Booking findOwnedBooking(Long bookingId, Long customerId) {
-        return bookingRepository.findBookingByIdAndCustomerId(bookingId, customerId)
-                .orElseThrow(() -> new jakarta.persistence.EntityNotFoundException(
-                        "Booking not found or does not belong to the customer."));
+    private String findProblem(BookingDTO booking, boolean alreadyReviewed) {
+        return reviewEligibility.findProblem(booking.getStatus(), booking.getCheckoutDate(), booking.getCheckedOutAt(),
+                alreadyReviewed, LocalDate.now());
     }
 
-    private LocalDate reviewLastEligibleDate(Booking booking) {
-        LocalDateTime checkedOutAt = booking.getCheckedOutAt();
-        LocalDate checkoutDate = checkedOutAt == null
-                ? booking.getCheckoutDate()
-                : checkedOutAt.toLocalDate();
-        return checkoutDate.plusDays(REVIEW_PERIOD_DAYS);
-    }
-
+    // A review without text is valid: its rating is still shown (UC-22 A6.1)
     private boolean isValidReview(Review review) {
         if (review == null
                 || review.getRating() < 1
                 || review.getRating() > 5
-                || review.getComment() == null
-                || review.getComment().isBlank()
-                || review.getComment().length() > 2000
                 || review.getCreatedAt() == null) {
             return false;
         }

@@ -80,6 +80,9 @@ public class HotelSearchServiceImpl implements HotelSearchService {
         if (criteria == null) {
             return;
         }
+        if (criteria.getMinPrice() != null) {
+            hotels.removeIf(hotel -> hotel.getStayPrice().compareTo(criteria.getMinPrice()) < 0);
+        }
         if (criteria.getMaxPrice() != null) {
             hotels.removeIf(hotel -> hotel.getStayPrice().compareTo(criteria.getMaxPrice()) > 0);
         }

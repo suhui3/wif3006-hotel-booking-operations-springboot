@@ -3,6 +3,7 @@ package edu.sabanciuniv.hotelbookingapp.controller;
 import edu.sabanciuniv.hotelbookingapp.model.dto.ServiceRequestSubmissionDTO;
 import edu.sabanciuniv.hotelbookingapp.service.ServiceRequestService;
 import edu.sabanciuniv.hotelbookingapp.service.UserService;
+import jakarta.persistence.EntityNotFoundException;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -44,6 +45,10 @@ public class CustomerServiceRequestController {
         try {
             serviceRequestService.createForCustomer(id, getCurrentCustomerId(), submission);
             redirectAttributes.addFlashAttribute("successMessage", "Your service request has been submitted.");
+        } catch (EntityNotFoundException e) {
+            log.warn("Booking ID {} does not exist or belongs to another customer", id);
+            redirectAttributes.addFlashAttribute("errorMessage", "Booking not found.");
+            return "redirect:/customer/bookings";
         } catch (IllegalArgumentException | IllegalStateException e) {
             redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
         } catch (RuntimeException e) {

@@ -4,13 +4,15 @@ import edu.sabanciuniv.hotelbookingapp.model.Booking;
 import edu.sabanciuniv.hotelbookingapp.model.Customer;
 import edu.sabanciuniv.hotelbookingapp.model.Hotel;
 import edu.sabanciuniv.hotelbookingapp.model.Review;
+import edu.sabanciuniv.hotelbookingapp.model.User;
+import edu.sabanciuniv.hotelbookingapp.model.dto.BookingDTO;
 import edu.sabanciuniv.hotelbookingapp.model.dto.ReviewDTO;
 import edu.sabanciuniv.hotelbookingapp.model.dto.ReviewEligibilityDTO;
 import edu.sabanciuniv.hotelbookingapp.model.dto.ReviewSubmissionDTO;
 import edu.sabanciuniv.hotelbookingapp.model.enums.BookingStatus;
-import edu.sabanciuniv.hotelbookingapp.repository.BookingRepository;
 import edu.sabanciuniv.hotelbookingapp.repository.ReviewRepository;
 import edu.sabanciuniv.hotelbookingapp.service.impl.ReviewServiceImpl;
+import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -29,26 +31,27 @@ import static org.mockito.Mockito.when;
 class ReviewSubmissionServiceTest {
 
     private final ReviewRepository reviewRepository = mock(ReviewRepository.class);
-    private final BookingRepository bookingRepository = mock(BookingRepository.class);
+    private final BookingService bookingService = mock(BookingService.class);
+    private final EntityManager entityManager = mock(EntityManager.class);
     private final ReviewService reviewService =
-            new ReviewServiceImpl(reviewRepository, bookingRepository);
+            new ReviewServiceImpl(reviewRepository, bookingService, entityManager);
 
-    private Booking booking;
+    private BookingDTO booking;
 
     @BeforeEach
     void setUp() {
-        Customer customer = Customer.builder().id(10L).build();
-        Hotel hotel = Hotel.builder().id(20L).build();
-        booking = Booking.builder()
+        booking = BookingDTO.builder()
                 .id(30L)
-                .customer(customer)
-                .hotel(hotel)
+                .customerId(10L)
+                .hotelId(20L)
                 .status(BookingStatus.CHECKED_OUT)
                 .checkedOutAt(LocalDateTime.now())
                 .checkoutDate(LocalDate.now())
                 .build();
-        when(bookingRepository.findBookingByIdAndCustomerId(30L, 10L))
-                .thenReturn(Optional.of(booking));
+        when(bookingService.findBookingByIdAndCustomerId(30L, 10L)).thenReturn(booking);
+        when(entityManager.getReference(Booking.class, 30L)).thenReturn(Booking.builder().id(30L).build());
+        when(entityManager.getReference(Customer.class, 10L)).thenReturn(customer());
+        when(entityManager.getReference(Hotel.class, 20L)).thenReturn(Hotel.builder().id(20L).build());
     }
 
     @Test
@@ -92,16 +95,11 @@ class ReviewSubmissionServiceTest {
     void anExistingReviewIsShownInsteadOfTheSubmissionForm() {
         Review existing = Review.builder()
                 .id(40L)
-                .booking(booking)
-                .customer(booking.getCustomer())
+                .customer(customer())
                 .rating(5)
                 .comment("Great")
                 .createdAt(LocalDateTime.now())
                 .build();
-        existing.getCustomer().setUser(edu.sabanciuniv.hotelbookingapp.model.User.builder()
-                .name("Ada")
-                .lastName("Lovelace")
-                .build());
         when(reviewRepository.findByBookingId(30L)).thenReturn(Optional.of(existing));
 
         ReviewEligibilityDTO eligibility = reviewService.getReviewEligibility(30L, 10L);
@@ -113,8 +111,8 @@ class ReviewSubmissionServiceTest {
 
     @Test
     void aDifferentCustomerCannotAccessTheBooking() {
-        when(bookingRepository.findBookingByIdAndCustomerId(30L, 11L))
-                .thenReturn(Optional.empty());
+        when(bookingService.findBookingByIdAndCustomerId(30L, 11L))
+                .thenThrow(new jakarta.persistence.EntityNotFoundException("Booking not found"));
 
         assertThrows(jakarta.persistence.EntityNotFoundException.class,
                 () -> reviewService.getReviewEligibility(30L, 11L));
@@ -131,10 +129,6 @@ class ReviewSubmissionServiceTest {
             Review review = invocation.getArgument(0);
             review.setId(40L);
             review.setCreatedAt(LocalDateTime.now());
-            review.getCustomer().setUser(edu.sabanciuniv.hotelbookingapp.model.User.builder()
-                    .name("Ada")
-                    .lastName("Lovelace")
-                    .build());
             return review;
         });
 
@@ -173,5 +167,9 @@ class ReviewSubmissionServiceTest {
         assertThrows(org.springframework.dao.DataAccessResourceFailureException.class,
                 () -> reviewService.submitReview(30L, 10L,
                         ReviewSubmissionDTO.builder().rating(5).comment("Excellent").build()));
+    }
+
+    private Customer customer() {
+        return Customer.builder().id(10L).user(User.builder().name("Ada").lastName("Lovelace").build()).build();
     }
 }

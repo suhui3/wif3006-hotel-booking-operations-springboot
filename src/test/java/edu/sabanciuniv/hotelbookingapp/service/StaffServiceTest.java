@@ -56,6 +56,7 @@ class StaffServiceTest {
 
         assertThrows(EntityNotFoundException.class, () -> staffService.findHotelIdByUserId(managerUserId));
         assertThrows(EntityNotFoundException.class, () -> staffService.findHotelIdByUserId(-1L));
+        assertThrows(EntityNotFoundException.class, () -> staffService.findStaffIdByUserId(managerUserId));
     }
 
     @Test

@@ -6,7 +6,6 @@ import lombok.Data;
 import java.math.BigDecimal;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Objects;
 
 @Data
 @Builder
@@ -27,15 +26,16 @@ public class HotelAvailabilityDTO {
 
     private Double weightedRecommendedScore;
 
+    /**
+     * The price UC-21 filters and sorts by: one room of the cheapest room type that is still available, for the whole
+     * stay. Null if every room type is sold out.
+     */
     public BigDecimal getStayPrice() {
-        if (roomTypes == null || roomTypes.isEmpty()) {
-            return BigDecimal.ZERO;
-        }
         return roomTypes.stream()
+                .filter(roomType -> roomType.getAvailableRooms() > 0)
                 .map(RoomTypeAvailabilityDTO::getStayPrice)
-                .filter(Objects::nonNull)
                 .min(Comparator.naturalOrder())
-                .orElse(BigDecimal.ZERO);
+                .orElse(null);
     }
 
 }

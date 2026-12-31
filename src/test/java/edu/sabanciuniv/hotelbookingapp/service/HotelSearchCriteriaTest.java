@@ -5,6 +5,7 @@ import edu.sabanciuniv.hotelbookingapp.model.Hotel;
 import edu.sabanciuniv.hotelbookingapp.model.Room;
 import edu.sabanciuniv.hotelbookingapp.model.dto.HotelAvailabilityDTO;
 import edu.sabanciuniv.hotelbookingapp.model.dto.HotelSearchCriteria;
+import edu.sabanciuniv.hotelbookingapp.model.dto.RoomTypeAvailabilityDTO;
 import edu.sabanciuniv.hotelbookingapp.model.dto.StayQuoteDTO;
 import edu.sabanciuniv.hotelbookingapp.model.enums.RoomType;
 import edu.sabanciuniv.hotelbookingapp.repository.HotelRepository;
@@ -16,6 +17,7 @@ import java.time.LocalDate;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyLong;
@@ -77,6 +79,15 @@ class HotelSearchCriteriaTest {
                 false, criteria);
 
         assertEquals(List.of(2L), hotels.stream().map(HotelAvailabilityDTO::getId).toList());
+    }
+
+    @Test
+    void theStayPriceIgnoresSoldOutRoomTypes() {
+        RoomTypeAvailabilityDTO soldOut = RoomTypeAvailabilityDTO.builder().availableRooms(0).stayPrice(new BigDecimal("100")).build();
+        RoomTypeAvailabilityDTO free = RoomTypeAvailabilityDTO.builder().availableRooms(2).stayPrice(new BigDecimal("300")).build();
+
+        assertEquals(new BigDecimal("300"), HotelAvailabilityDTO.builder().roomTypes(List.of(soldOut, free)).build().getStayPrice());
+        assertNull(HotelAvailabilityDTO.builder().roomTypes(List.of(soldOut)).build().getStayPrice());
     }
 
     private Hotel hotel(Long id, String name, double price) {
