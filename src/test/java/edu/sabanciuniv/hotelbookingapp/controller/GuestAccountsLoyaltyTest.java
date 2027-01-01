@@ -134,16 +134,16 @@ class GuestAccountsLoyaltyTest {
         var admin = user(ADMIN).roles("ADMIN");
 
         mvc.perform(get(route).with(admin)).andExpect(status().isOk());
-        mvc.perform(post(route).with(admin).param("username", username)
+        mvc.perform(post(route).with(csrf()).with(admin).param("username", username)
                         .param("name", "Guest123").param("lastName", original.getLastName()))
                 .andExpect(status().isOk()).andExpect(view().name("admin/users-edit"))
                 .andExpect(content().string(containsString("Name must only contain letters")))
                 .andExpect(content().string(containsString("action=\"" + route + "\"")));
-        mvc.perform(post(route).with(admin).param("username", CUSTOMER_ONE)
+        mvc.perform(post(route).with(csrf()).with(admin).param("username", CUSTOMER_ONE)
                         .param("name", original.getName()).param("lastName", original.getLastName()))
                 .andExpect(status().isOk()).andExpect(view().name("admin/users-edit"))
                 .andExpect(content().string(containsString("Username is already registered!")));
-        mvc.perform(post(route).with(admin).param("id", otherId.toString()).param("username", username)
+        mvc.perform(post(route).with(csrf()).with(admin).param("id", otherId.toString()).param("username", username)
                         .param("name", "Updated").param("lastName", original.getLastName()))
                 .andExpect(redirectedUrl("/admin/users?success")).andExpect(flash().attribute("updatedUserId", userId));
         assertEquals("Updated", users.findById(userId).orElseThrow().getName());
@@ -260,7 +260,7 @@ class GuestAccountsLoyaltyTest {
             RoomAssignment assignment = assignments.save(RoomAssignment.builder().booking(stay).roomUnit(room).build());
             try {
                 String details = "/staff/front-desk/bookings/" + stay.getId();
-                mvc.perform(post(details + "/check-out").with(user("staff3@hotel.com").roles("HOTEL_STAFF")))
+                mvc.perform(post(details + "/check-out").with(csrf()).with(user("staff3@hotel.com").roles("HOTEL_STAFF")))
                         .andExpect(redirectedUrl(details))
                         .andExpect(flash().attribute("warningMessage", containsString("check-out itself is complete")));
                 assertEquals(BookingStatus.CHECKED_OUT, bookings.findById(stay.getId()).orElseThrow().getStatus());

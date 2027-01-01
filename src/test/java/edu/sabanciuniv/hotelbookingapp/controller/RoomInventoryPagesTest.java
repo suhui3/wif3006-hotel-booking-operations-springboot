@@ -88,7 +88,7 @@ class RoomInventoryPagesTest {
 
     @Test
     void managerAddsRooms() throws Exception {
-        mockMvc.perform(post(url).with(MANAGER).param("roomType", "DELUXE").param("roomNumbers", " 311, 312  12a "))
+        mockMvc.perform(post(url).with(csrf()).with(MANAGER).param("roomType", "DELUXE").param("roomNumbers", " 311, 312  12a "))
                 .andExpect(redirectedUrl(url))
                 .andExpect(flash().attribute("message", "3 Deluxe room(s) added"));
 
@@ -97,7 +97,7 @@ class RoomInventoryPagesTest {
 
     @Test
     void rejectedNumbersAreKeptInTheForm() throws Exception {
-        mockMvc.perform(post(url).with(MANAGER).param("roomType", "DELUXE").param("roomNumbers", "311, 101"))
+        mockMvc.perform(post(url).with(csrf()).with(MANAGER).param("roomType", "DELUXE").param("roomNumbers", "311, 101"))
                 .andExpect(redirectedUrl(url))
                 .andExpect(flash().attribute("errorMessage", "Room number 101 is already used in this hotel"))
                 .andExpect(flash().attribute("typedRoomNumbers", "311, 101"));
@@ -108,7 +108,7 @@ class RoomInventoryPagesTest {
     @Test
     void anotherManagerCannotSeeOrAddRooms() throws Exception {
         mockMvc.perform(get(url).with(OTHER_MANAGER)).andExpect(redirectedUrl("/manager/hotels"));
-        mockMvc.perform(post(url).with(OTHER_MANAGER).param("roomType", "DELUXE").param("roomNumbers", "311"))
+        mockMvc.perform(post(url).with(csrf()).with(OTHER_MANAGER).param("roomType", "DELUXE").param("roomNumbers", "311"))
                 .andExpect(redirectedUrl("/manager/hotels"));
         mockMvc.perform(get(url).with(CUSTOMER)).andExpect(status().isForbidden());
 

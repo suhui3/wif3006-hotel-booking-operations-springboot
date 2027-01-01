@@ -17,6 +17,7 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 @Service
@@ -28,6 +29,7 @@ public class HotelServiceImpl implements HotelService {
     private final AddressService addressService;
     private final RoomService roomService;
     private final RoomUnitService roomUnitService;
+    private final BookingQueryService bookingQueryService;
     private final UserService userService;
     private final HotelManagerService hotelManagerService;
 
@@ -108,10 +110,7 @@ public class HotelServiceImpl implements HotelService {
 
         existingHotel.setName(hotelDTO.getName());
 
-        Address updatedAddress = addressService.updateAddress(hotelDTO.getAddressDTO());
-        existingHotel.setAddress(updatedAddress);
-
-        hotelDTO.getRoomDTOs().forEach(roomService::updateRoom);
+        updateAddressAndRooms(existingHotel, hotelDTO);
 
         hotelRepository.save(existingHotel);
         log.info("Successfully updated existing hotel with ID: {}", hotelDTO.getId());
@@ -119,11 +118,13 @@ public class HotelServiceImpl implements HotelService {
     }
 
     @Override
+    @Transactional
     public void deleteHotelById(Long id) {
         log.info("Attempting to delete hotel with ID: {}", id);
-        hotelRepository.deleteById(id);
+        deleteHotel(hotelRepository.findByIdForUpdate(id));
         log.info("Successfully deleted hotel with ID: {}", id);
     }
+
     @Override
     public List<Hotel> findAllHotelsByManagerId(Long managerId) {
         List<Hotel> hotels = hotelRepository.findAllByHotelManager_Id(managerId);
@@ -162,22 +163,42 @@ public class HotelServiceImpl implements HotelService {
 
         existingHotel.setName(hotelDTO.getName());
 
-        Address updatedAddress = addressService.updateAddress(hotelDTO.getAddressDTO());
-        existingHotel.setAddress(updatedAddress);
-
-        hotelDTO.getRoomDTOs().forEach(roomService::updateRoom);
+        updateAddressAndRooms(existingHotel, hotelDTO);
 
         hotelRepository.save(existingHotel);
         log.info("Successfully updated existing hotel with ID: {} for Manager ID: {}", hotelDTO.getId(), managerId);
         return mapHotelToHotelDto(existingHotel);    }
 
     @Override
+    @Transactional
     public void deleteHotelByIdAndManagerId(Long hotelId, Long managerId) {
         log.info("Attempting to delete hotel with ID: {} for Manager ID: {}", hotelId, managerId);
-        Hotel hotel = hotelRepository.findByIdAndHotelManager_Id(hotelId, managerId)
-                .orElseThrow(() -> new EntityNotFoundException("Hotel not found"));
-        hotelRepository.delete(hotel);
+        deleteHotel(hotelRepository.findByIdForUpdate(hotelId)
+                .filter(found -> found.getHotelManager().getId().equals(managerId)));
         log.info("Successfully deleted hotel with ID: {} for Manager ID: {}", hotelId, managerId);
+    }
+
+    // The hotel row is locked, the same lock as for a new booking, so no booking can be made after the check
+    private void deleteHotel(Optional<Hotel> lockedHotel) {
+        Hotel hotel = lockedHotel.orElseThrow(() -> new EntityNotFoundException("Hotel not found"));
+        if (bookingQueryService.hasBookings(hotel.getId())) {
+            throw new IllegalStateException(hotel.getName() + " cannot be deleted, because it has bookings");
+        }
+        hotelRepository.delete(hotel);
+    }
+
+    // The ids come from the form, so they could belong to another hotel
+    private void updateAddressAndRooms(Hotel hotel, HotelDTO hotelDTO) {
+        hotelDTO.getAddressDTO().setId(hotel.getAddress().getId());
+        addressService.updateAddress(hotelDTO.getAddressDTO());
+
+        Set<Long> roomIds = hotel.getRooms().stream().map(Room::getId).collect(Collectors.toSet());
+        for (RoomDTO roomDTO : hotelDTO.getRoomDTOs()) {
+            if (!roomIds.contains(roomDTO.getId())) {
+                throw new EntityNotFoundException("Room not found");
+            }
+            roomService.updateRoom(roomDTO);
+        }
     }
 
     private Hotel mapHotelRegistrationDtoToHotel(HotelRegistrationDTO dto) {

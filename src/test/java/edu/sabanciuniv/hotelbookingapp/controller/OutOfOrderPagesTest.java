@@ -32,6 +32,7 @@ import java.util.List;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -93,12 +94,12 @@ class OutOfOrderPagesTest {
                 .andExpect(content().string(containsString("401 (Suite)</td>")))
                 .andExpect(content().string(containsString("Water &lt;leak&gt;")));
 
-        mockMvc.perform(post(url + "/blocks/" + blocks().get(0).getId() + "/remove").with(MANAGER))
+        mockMvc.perform(post(url + "/blocks/" + blocks().get(0).getId() + "/remove").with(csrf()).with(MANAGER))
                 .andExpect(redirectedUrl(url))
                 .andExpect(flash().attribute("message", "The room is back in service"));
         assertEquals(List.of(), blocks());
         // A second click on an old page
-        mockMvc.perform(post(url + "/blocks/1/remove").with(MANAGER)).andExpect(flash().attributeExists("errorMessage"));
+        mockMvc.perform(post(url + "/blocks/1/remove").with(csrf()).with(MANAGER)).andExpect(flash().attributeExists("errorMessage"));
     }
 
     @Test
@@ -160,13 +161,13 @@ class OutOfOrderPagesTest {
     void anotherManagerCannotBlockOrRemove() throws Exception {
         mockMvc.perform(block(start.toString(), start.plusDays(2).toString(), "Paint").with(OTHER_MANAGER))
                 .andExpect(redirectedUrl("/manager/hotels"));
-        mockMvc.perform(post(url + "/blocks/1/remove").with(OTHER_MANAGER)).andExpect(redirectedUrl("/manager/hotels"));
+        mockMvc.perform(post(url + "/blocks/1/remove").with(csrf()).with(OTHER_MANAGER)).andExpect(redirectedUrl("/manager/hotels"));
 
         assertEquals(List.of(), blocks());
     }
 
     private MockHttpServletRequestBuilder block(String startDate, String endDate, String reason) {
-        return post(url + "/blocks").param("unitId", suiteId.toString())
+        return post(url + "/blocks").with(csrf()).param("unitId", suiteId.toString())
                 .param("startDate", startDate).param("endDate", endDate).param("reason", reason);
     }
 

@@ -46,4 +46,9 @@ public class BookingQueryServiceImpl implements BookingQueryService {
         return bookingDataRepository.existsBookingInStatus(bookingId, customerId, status);
     }
 
+    @Override
+    public boolean hasBookings(Long hotelId) {
+        return bookingDataRepository.existsBookingAtHotel(hotelId);
+    }
+
 }

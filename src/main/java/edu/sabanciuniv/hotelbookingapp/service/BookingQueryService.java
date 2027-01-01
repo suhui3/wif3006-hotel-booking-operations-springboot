@@ -31,4 +31,9 @@ public interface BookingQueryService {
 
     boolean isBookingInStatus(Long bookingId, Long customerId, BookingStatus status);
 
+    /**
+     * Whether the hotel has any booking, also a past or cancelled one.
+     */
+    boolean hasBookings(Long hotelId);
+
 }
