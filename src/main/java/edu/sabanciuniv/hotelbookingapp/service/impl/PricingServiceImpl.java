@@ -10,10 +10,10 @@ import edu.sabanciuniv.hotelbookingapp.model.dto.RoomSelectionDTO;
 import edu.sabanciuniv.hotelbookingapp.model.dto.StayQuoteDTO;
 import edu.sabanciuniv.hotelbookingapp.model.enums.RoomType;
 import edu.sabanciuniv.hotelbookingapp.repository.BookingNightPriceRepository;
-import edu.sabanciuniv.hotelbookingapp.repository.BookingRepository;
 import edu.sabanciuniv.hotelbookingapp.repository.RoomRepository;
 import edu.sabanciuniv.hotelbookingapp.service.PricingService;
 import edu.sabanciuniv.hotelbookingapp.service.PricingSettingsService;
+import jakarta.persistence.EntityManager;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -30,10 +30,10 @@ import java.util.TreeMap;
 public class PricingServiceImpl implements PricingService {
 
     private final RoomRepository roomRepository;
-    private final BookingRepository bookingRepository;
     private final BookingNightPriceRepository bookingNightPriceRepository;
     private final PricingSettingsService pricingSettingsService;
     private final PricingCalculator pricingCalculator;
+    private final EntityManager entityManager;
 
     @Override
     @Transactional
@@ -68,7 +68,7 @@ public class PricingServiceImpl implements PricingService {
     @Override
     @Transactional(Transactional.TxType.MANDATORY)
     public void saveNightPrices(Long bookingId, StayQuoteDTO quote) {
-        Booking booking = bookingRepository.getReferenceById(bookingId);
+        Booking booking = entityManager.getReference(Booking.class, bookingId);
         bookingNightPriceRepository.saveAll(quote.getLines().stream()
                 .map(line -> BookingNightPrice.builder()
                         .booking(booking)
