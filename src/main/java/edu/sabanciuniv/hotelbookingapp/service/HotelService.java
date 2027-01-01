@@ -21,6 +21,9 @@ public interface HotelService {
 
     HotelDTO updateHotel(HotelDTO hotelDTO);
 
+    /**
+     * @throws IllegalStateException if the hotel has bookings. The message can be shown to the user.
+     */
     void deleteHotelById(Long id);
 
     List<Hotel> findAllHotelsByManagerId(Long managerId);
@@ -31,6 +34,9 @@ public interface HotelService {
 
     HotelDTO updateHotelByManagerId(HotelDTO hotelDTO, Long managerId);
 
+    /**
+     * @throws IllegalStateException if the hotel has bookings. The message can be shown to the user.
+     */
     void deleteHotelByIdAndManagerId(Long hotelId, Long managerId);
 
     HotelDTO mapHotelToHotelDto(Hotel hotel);

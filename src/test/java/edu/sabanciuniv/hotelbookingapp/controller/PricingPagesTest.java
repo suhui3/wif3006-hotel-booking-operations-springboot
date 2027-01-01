@@ -15,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -71,7 +72,7 @@ class PricingPagesTest {
     @Test
     void managerRemovesAllSeasons() throws Exception {
         mockMvc.perform(form("20", "10", "2026-12-20", "2027-01-03", "30").with(MANAGER));
-        mockMvc.perform(post(url).with(MANAGER).param("weekendSurchargePercent", "20").param("longStayDiscountPercent", "10"))
+        mockMvc.perform(post(url).with(csrf()).with(MANAGER).param("weekendSurchargePercent", "20").param("longStayDiscountPercent", "10"))
                 .andExpect(redirectedUrl(url));
 
         assertEquals(0, pricingSettingsService.findSettings(hotelId).getPeakSeasons().size());
@@ -124,7 +125,7 @@ class PricingPagesTest {
     }
 
     private MockHttpServletRequestBuilder form(String weekend, String longStay, String start, String end, String increase) {
-        return post(url)
+        return post(url).with(csrf())
                 .param("weekendSurchargePercent", weekend)
                 .param("longStayDiscountPercent", longStay)
                 .param("peakSeasons[0].name", "Christmas")

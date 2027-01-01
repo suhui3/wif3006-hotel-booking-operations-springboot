@@ -24,6 +24,7 @@ import java.util.stream.Stream;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -94,10 +95,10 @@ class FrontDeskPagesTest {
                 .andExpect(content().string(containsString("Double room")));
 
         String[] unitIds = firstReadyRooms("Daniel Lee");
-        mockMvc.perform(post(url + "/check-in").param("unitIds", unitIds).with(STAFF))
+        mockMvc.perform(post(url + "/check-in").with(csrf()).param("unitIds", unitIds).with(STAFF))
                 .andExpect(redirectedUrl(url))
                 .andExpect(flash().attribute("errorMessage", "Check the guest's identity before the check-in"));
-        mockMvc.perform(post(url + "/check-in").param("unitIds", unitIds).param("identityChecked", "true").with(STAFF))
+        mockMvc.perform(post(url + "/check-in").with(csrf()).param("unitIds", unitIds).param("identityChecked", "true").with(STAFF))
                 .andExpect(redirectedUrl(url))
                 .andExpect(flash().attribute("message", "The guest is checked in. Room: 101, 201"));
 
@@ -111,7 +112,7 @@ class FrontDeskPagesTest {
     void checkInWithoutARoomShowsAnError() throws Exception {
         String url = bookingUrl("Aisha Rahman");
         for (String unitId : List.of("", "-1")) {
-            mockMvc.perform(post(url + "/check-in").param("unitIds", unitId).param("identityChecked", "true").with(STAFF))
+            mockMvc.perform(post(url + "/check-in").with(csrf()).param("unitIds", unitId).param("identityChecked", "true").with(STAFF))
                     .andExpect(redirectedUrl(url))
                     .andExpect(flash().attributeExists("errorMessage"));
         }
@@ -129,7 +130,7 @@ class FrontDeskPagesTest {
                 .andExpect(content().string(containsString("Prices include tax.")))
                 .andExpect(content().string(not(containsString("This is an early check-out."))));
 
-        mockMvc.perform(post(url + "/check-out").with(STAFF))
+        mockMvc.perform(post(url + "/check-out").with(csrf()).with(STAFF))
                 .andExpect(redirectedUrl(url))
                 .andExpect(flash().attribute("message", "The guest is checked out after 2 night(s). Now Dirty: room 205."
                         + " Loyalty points earned: 200."));
@@ -140,7 +141,7 @@ class FrontDeskPagesTest {
         mockMvc.perform(get("/staff/rooms").param("status", "DIRTY").with(STAFF))
                 .andExpect(content().string(containsString("Dirty: 1")));
         // A second click on an old page
-        mockMvc.perform(post(url + "/check-out").with(STAFF))
+        mockMvc.perform(post(url + "/check-out").with(csrf()).with(STAFF))
                 .andExpect(flash().attribute("errorMessage", "This booking is already checked-out"));
     }
 
@@ -171,7 +172,7 @@ class FrontDeskPagesTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("/check-out\"")))
                 .andExpect(content().string(not(containsString("Nights stayed"))));
-        mockMvc.perform(post(url + "/check-out").with(STAFF))
+        mockMvc.perform(post(url + "/check-out").with(csrf()).with(STAFF))
                 .andExpect(redirectedUrl(url))
                 .andExpect(flash().attribute("message", "The guest is checked out. Now Dirty: room 205."))
                 .andExpect(flash().attribute("warningMessage", containsString("because the check-in time was not recorded")));
@@ -199,7 +200,7 @@ class FrontDeskPagesTest {
                 .andExpect(content().string(not(containsString("/check-out\""))));
 
         // Sent from a page that was opened earlier
-        mockMvc.perform(post(url + "/check-out").with(STAFF))
+        mockMvc.perform(post(url + "/check-out").with(csrf()).with(STAFF))
                 .andExpect(redirectedUrl(url))
                 .andExpect(flash().attribute("errorMessage", containsString("The bill could not be generated")));
         mockMvc.perform(get(url).with(STAFF)).andExpect(content().string(containsString("CHECKED_IN")));
@@ -212,7 +213,7 @@ class FrontDeskPagesTest {
         mockMvc.perform(get(url).with(OTHER_HOTEL_STAFF))
                 .andExpect(redirectedUrl("/staff/front-desk"))
                 .andExpect(flash().attribute("errorMessage", "This booking was not found at your hotel"));
-        mockMvc.perform(post(url + "/check-out").with(OTHER_HOTEL_STAFF)).andExpect(redirectedUrl("/staff/front-desk"));
+        mockMvc.perform(post(url + "/check-out").with(csrf()).with(OTHER_HOTEL_STAFF)).andExpect(redirectedUrl("/staff/front-desk"));
         mockMvc.perform(get(url).with(STAFF)).andExpect(content().string(containsString("CHECKED_IN")));
     }
 

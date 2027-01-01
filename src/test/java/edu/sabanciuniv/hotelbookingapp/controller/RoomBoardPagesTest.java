@@ -15,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -74,21 +75,21 @@ class RoomBoardPagesTest {
 
     @Test
     void staffMarksARoomAsCleanedAndKeepsTheFilter() throws Exception {
-        mockMvc.perform(post(cleanUrl).param("status", "DIRTY").with(STAFF))
+        mockMvc.perform(post(cleanUrl).with(csrf()).param("status", "DIRTY").with(STAFF))
                 .andExpect(redirectedUrl("/staff/rooms?status=DIRTY"))
                 .andExpect(flash().attribute("message", "Room 102 is now Clean"));
         mockMvc.perform(get("/staff/rooms").with(STAFF))
                 .andExpect(content().string(containsString("Clean: 9")))
                 .andExpect(content().string(not(containsString(cleanUrl))));
         // A second click on an old page
-        mockMvc.perform(post(cleanUrl).with(STAFF))
+        mockMvc.perform(post(cleanUrl).with(csrf()).with(STAFF))
                 .andExpect(redirectedUrl("/staff/rooms"))
                 .andExpect(flash().attribute("errorMessage", "Room 102 is no longer Dirty. Its status is now Clean."));
     }
 
     @Test
     void staffOfAnotherHotelIsRejected() throws Exception {
-        mockMvc.perform(post(cleanUrl).with(OTHER_HOTEL_STAFF))
+        mockMvc.perform(post(cleanUrl).with(csrf()).with(OTHER_HOTEL_STAFF))
                 .andExpect(redirectedUrl("/staff/rooms"))
                 .andExpect(flash().attribute("errorMessage", "This room does not belong to your hotel"));
         mockMvc.perform(get("/staff/rooms").with(STAFF)).andExpect(content().string(containsString("Dirty: 3")));

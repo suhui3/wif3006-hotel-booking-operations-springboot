@@ -31,6 +31,7 @@ import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -198,7 +199,7 @@ class RoomTypePagesTest {
     }
 
     private MockHttpServletRequestBuilder addHotel(String name, String suitePrice) {
-        MockHttpServletRequestBuilder request = post("/manager/hotels/add").with(MANAGER)
+        MockHttpServletRequestBuilder request = post("/manager/hotels/add").with(csrf()).with(MANAGER)
                 .param("name", name)
                 .param("addressDTO.addressLine", "Main Street 1")
                 .param("addressDTO.city", "Munich")
@@ -214,7 +215,7 @@ class RoomTypePagesTest {
     }
 
     private MockHttpServletRequestBuilder editHotel(String url, Hotel hotel, String deluxePrice) {
-        MockHttpServletRequestBuilder request = post(url + hotel.getId())
+        MockHttpServletRequestBuilder request = post(url + hotel.getId()).with(csrf())
                 .param("id", hotel.getId().toString())
                 .param("name", hotel.getName())
                 .param("addressDTO.id", hotel.getAddress().getId().toString())

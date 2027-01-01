@@ -42,4 +42,7 @@ public interface BookingDataRepository extends Repository<BookedRoom, Long> {
     boolean existsBookingInStatus(@Param("bookingId") Long bookingId, @Param("customerId") Long customerId,
                                    @Param("status") BookingStatus status);
 
+    @Query("SELECT COUNT(b) > 0 FROM Booking b WHERE b.hotel.id = :hotelId")
+    boolean existsBookingAtHotel(@Param("hotelId") Long hotelId);
+
 }

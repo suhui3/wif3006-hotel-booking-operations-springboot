@@ -33,15 +33,13 @@ public class SecurityConfig {
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
 
         http.csrf(csrf -> csrf.requireCsrfProtectionMatcher(new OrRequestMatcher(
-                new AntPathRequestMatcher("/admin/users/*/status", "POST"),
+                new AntPathRequestMatcher("/admin/**", "POST"),
+                new AntPathRequestMatcher("/manager/**", "POST"),
+                new AntPathRequestMatcher("/staff/**", "POST"),
+                new AntPathRequestMatcher("/customer/**", "POST"),
                 new AntPathRequestMatcher("/forgot-password", "POST"),
                 new AntPathRequestMatcher("/reset-password/**", "POST"),
-                new AntPathRequestMatcher("/booking/payment", "POST"),
-                new AntPathRequestMatcher("/customer/bookings/*/cancel", "POST"),
-                new AntPathRequestMatcher("/customer/bookings/*/review", "POST"),
-                new AntPathRequestMatcher("/customer/bookings/*/service-requests", "POST"),
-                new AntPathRequestMatcher("/staff/service-requests/*/status", "POST"),
-                new AntPathRequestMatcher("/manager/bookings/*/status", "POST"))));
+                new AntPathRequestMatcher("/booking/payment", "POST"))));
 
         http.authorizeHttpRequests((authorize) ->
                         authorize.requestMatchers("/css/**", "/js/**", "/webjars/**", "/img/**").permitAll()

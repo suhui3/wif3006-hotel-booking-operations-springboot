@@ -109,9 +109,14 @@ public class HotelManagerController {
     }
 
     @PostMapping("/hotels/delete/{id}")
-    public String deleteHotel(@PathVariable Long id) {
+    public String deleteHotel(@PathVariable Long id, RedirectAttributes redirectAttributes) {
         Long managerId = getCurrentManagerId();
-        hotelService.deleteHotelByIdAndManagerId(id, managerId);
+        try {
+            hotelService.deleteHotelByIdAndManagerId(id, managerId);
+            redirectAttributes.addFlashAttribute("message", "Hotel (ID: " + id + ") deleted");
+        } catch (IllegalStateException | EntityNotFoundException e) {
+            redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
+        }
         return "redirect:/manager/hotels";
     }
 

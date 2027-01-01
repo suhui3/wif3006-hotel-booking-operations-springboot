@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
-      layout:decorate="~{/layout/layout-main}">
+      layout:decorate="~{layout/layout-main}">
 <head>
     <title>Hotel List</title>
 </head>
@@ -15,6 +15,8 @@
                         Hotel (ID: <span th:text="${updatedHotelId}"></span>) info has been successfully updated
                     </div>
                 </div>
+                <div th:if="${message}" class="alert alert-success" th:text="${message}"></div>
+                <div th:if="${errorMessage}" class="alert alert-danger" th:text="${errorMessage}"></div>
                 <table class="table table-striped align-middle">
                     <thead>
                     <tr>
