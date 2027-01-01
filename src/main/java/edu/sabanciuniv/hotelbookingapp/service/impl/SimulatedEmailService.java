@@ -11,7 +11,9 @@ import org.springframework.web.util.UriComponentsBuilder;
 public class SimulatedEmailService implements EmailService {
     private final String publicBaseUrl;
 
-    public SimulatedEmailService(@Value("${app.password-reset.base-url:http://localhost:8081}") String publicBaseUrl) {
+    // By default the link opens this app, also if it runs on another port
+    public SimulatedEmailService(
+            @Value("${app.password-reset.base-url:http://localhost:${server.port:8080}}") String publicBaseUrl) {
         this.publicBaseUrl = publicBaseUrl;
     }
 
